@@ -1,9 +1,11 @@
 #include "renderer.h"
 #include"skybox.h"
+#include"model.h"
 
 Renderer::Renderer(int width, int height) : SCR_WIDTH(width), SCR_HEIGHT(height) {
     camera = std::make_unique<Camera>();
     renderModules.push_back(std::make_shared<Skybox>());
+    renderModules.push_back(std::make_shared<Model>("../resources/mesh/Pools.glb"));
     /*more render modules can be added here*/
 }
 
