@@ -21,10 +21,12 @@ file(GLOB_RECURSE HEADER_FILES
 	${CMAKE_SOURCE_DIR}/code/Inc/*.hpp
 )
 
-add_executable(${PROJECT_NAME} ${HEADER_FILES} ${SOURCE_FILES})
+add_executable(${PROJECT_NAME} ${SOURCE_FILES})
 
 
-# Find the Required Packages (if Any -> OpenGL/Vulkan or Any)
+# -----------------
+## 查找系统包
+# -----------------
 find_package(OpenGL REQUIRED)
 
 
@@ -38,41 +40,48 @@ elseif (UNIX)
 	set(LIBS glfw GL glad X11 pthread dl)
 endif ()
 
-# Variables for Paths of External Libraries
+# -----------------
+## 外部库路径
+# -----------------
 set(GLFW_ROOT_DIR external/glfw)
 set(GLAD_ROOT_DIR external/glad)
 set(GLM_ROOT_DIR external/glm)
 set(STB_ROOT_DIR external/stb)
+set(TINYGLTF_ROOT_DIR external/tinygltf)
 
-# Add the External Libraries / Files Directory
+# -----------------
+## 引入外部库
+# -----------------
 add_subdirectory(${GLFW_ROOT_DIR})
 add_subdirectory(${GLAD_ROOT_DIR})
 
+# -----------------
+## 接口库 (Header-Only)
+# -----------------
+add_library(glm INTERFACE)
+target_include_directories(glm INTERFACE ${GLM_ROOT_DIR})
 
-# Add the Include Directories for the Libraries / Files
-#Used for adding #include into the cpp files
+add_library(stb INTERFACE)
+target_include_directories(stb INTERFACE ${STB_ROOT_DIR})
 
-#		Include Files From Within the Workspace Folder
+add_library(tinygltf INTERFACE)
+target_include_directories(tinygltf INTERFACE ${TINYGLTF_ROOT_DIR})
 
-target_include_directories(${PROJECT_NAME} 
-	PUBLIC ${GLFW_ROOT_DIR}/include
+
+
+# -----------------
+## 包含目录 (Include Directories)
+# -----------------
+target_include_directories(${PROJECT_NAME}
 	PUBLIC ${GLAD_ROOT_DIR}/include/glad
-	PUBLIC ${GLM_ROOT_DIR}
-	PUBLIC ${STB_ROOT_DIR}
 	PUBLIC ${CMAKE_SOURCE_DIR}/code/Inc
+	PRIVATE ${GLFW_ROOT_DIR}/include
 )
 
-#		Include Files from Outside the Workspace Folder -> Like Vulkan SDK
-
-#target_include_directories(${PROJECT_NAME}
-#	PRIVATE ${Vulkan_INCLUDE_DIRS}
-#)
-
 # Add the Link Directories for the Libraries / Files
-#Used for creation of Static/Dynamic Libraries
+# Used for creation of Static/Dynamic Libraries
 
-#		Include Files From Within the Workspace Folder
-
+# Include Files From Within the Workspace Folder
 target_link_directories(${PROJECT_NAME} 
 	PRIVATE ${GLFW_ROOT_DIR}/src
 	PRIVATE ${GLAD_ROOT_DIR}/src
@@ -80,7 +89,13 @@ target_link_directories(${PROJECT_NAME}
 
 # Add the Libs to the Linker for the Project
 
-target_link_libraries(${PROJECT_NAME} ${LIBS})
+target_link_libraries(${PROJECT_NAME}
+    PRIVATE
+        ${LIBS}
+		glm
+        stb
+        tinygltf
+)
 
 # EXPLANATION FOR SOME STUFF
 
