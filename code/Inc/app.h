@@ -15,6 +15,15 @@ private:
   void processInput(GLFWwindow* window);
   void render();
 
+  static void mouseCallback(GLFWwindow* window, double xpos, double ypos);
+  static void scrollCallback(GLFWwindow* window, double xoffset, double yoffset);
+
+  float lastFrame = 0.0f;
+  float deltaTime = 0.0f;
+  float lastMouseX;
+  float lastMouseY;
+  bool firstMouse = true;
+
   GLFWwindow* window;
   unsigned int SCR_WIDTH;
   unsigned int SCR_HEIGHT;

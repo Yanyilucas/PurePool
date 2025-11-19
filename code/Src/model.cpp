@@ -3,10 +3,10 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "model.h"
 
-// tinygltf 只有在一个 TU 里定义 IMPLEMENTATION
+
 #define TINYGLTF_IMPLEMENTATION
-#define TINYGLTF_NO_STB_IMAGE_WRITE   // 不需要写图片，只读 glb/glTF
-#define STB_IMAGE_IMPLEMENTATION      // tinygltf 内部用 stb_image 解码贴图
+#define TINYGLTF_NO_STB_IMAGE_WRITE
+#define STB_IMAGE_IMPLEMENTATION
 #include <tiny_gltf.h>
 
 Model::Model(const std::string& path)

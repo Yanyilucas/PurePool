@@ -16,7 +16,6 @@ void Renderer::Init() {
 }
 
 void Renderer::Update(float dt) {
-    camera->RotateAroundY(20.0f, dt);  // 20度/秒
     for (auto& module : renderModules) {
         module->Update(dt);
     }
@@ -28,4 +27,8 @@ void Renderer::Render() {
     for (auto& module : renderModules) {
         module->Render(view, projection);
     }
+}
+
+Camera& Renderer::GetCamera() const {
+    return *camera;
 }

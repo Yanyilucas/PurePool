@@ -42,11 +42,18 @@ App::App(int width, int height, const char* title) : SCR_WIDTH(width), SCR_HEIGH
     renderer = std::make_unique<Renderer>(width, height);
     renderer->Init();
 
+
+    // set callbacks
+    glfwSetWindowUserPointer(window, this);
+    glfwSetCursorPosCallback(window, mouseCallback);
+    glfwSetScrollCallback(window, scrollCallback);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);  // FPS 模式锁住鼠标
     // print versions
     // --------------
     std::cout << "OpenGL Version: " << glGetString(GL_VERSION) << std::endl;
     std::cout << "GLSL Version: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
     std::cout << "GLFW Version: " << glfwGetVersionString() << std::endl;
+    std::cout << "--------------------------" << std::endl;
 }
 
 // process all input: query GLFW whether relevant keys are pressed/released this frame and react accordingly
@@ -54,6 +61,20 @@ void App::processInput(GLFWwindow* window)
 {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
+    // renderer.camera control can be added here
+
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        renderer->GetCamera().ProcessKeyboard(FORWARD, deltaTime);
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        renderer->GetCamera().ProcessKeyboard(BACKWARD, deltaTime);
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        renderer->GetCamera().ProcessKeyboard(LEFT, deltaTime);
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+        renderer->GetCamera().ProcessKeyboard(RIGHT, deltaTime);
+    if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+        renderer->GetCamera().ProcessKeyboard(DOWN, deltaTime);
+    if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+        renderer->GetCamera().ProcessKeyboard(UP, deltaTime);
 }
 
 App::~App()
@@ -66,12 +87,11 @@ App::~App()
 //-----------
 void App::run()
 {
-    float lastFrame = 0.0f;
     while (!glfwWindowShouldClose(window))
     {
         // delta time calculation
         float currentFrame = static_cast<float>(glfwGetTime());
-        float deltaTime = currentFrame - lastFrame;
+        deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
         // input
@@ -103,4 +123,32 @@ void App::render()
     glEnable(GL_DEPTH_TEST);
     //Renderer here
     renderer->Render();
+}
+
+
+void App::mouseCallback(GLFWwindow* window, double xpos, double ypos)
+{
+    App* app = static_cast<App*>(glfwGetWindowUserPointer(window));
+    Camera& camera = app->renderer->GetCamera();
+
+    if (app->firstMouse) {
+        app->lastMouseX = xpos;
+        app->lastMouseY = ypos;
+        app->firstMouse = false;
+    }
+
+    float xoffset = xpos - app->lastMouseX;
+    float yoffset = ypos - app->lastMouseY;
+
+    app->lastMouseX = xpos;
+    app->lastMouseY = ypos;
+
+    camera.ProcessMouseMovement(xoffset, yoffset);
+}
+
+void App::scrollCallback(GLFWwindow* window, double xoffset, double yoffset)
+{
+    App* app = static_cast<App*>(glfwGetWindowUserPointer(window));
+    Camera& camera = app->renderer->GetCamera();
+    camera.ProcessMouseScroll(static_cast<float>(yoffset));
 }

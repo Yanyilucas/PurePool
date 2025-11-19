@@ -14,6 +14,7 @@ public:
     void Init();
     void Update(float dt);
     void Render();
+    Camera& GetCamera() const;
 
     int SCR_WIDTH;
     int SCR_HEIGHT;
