@@ -1,34 +1,42 @@
 #pragma once
-#include "irenderable.h"
-#include "shader.h"
+
+
 #include <string>
 #include <vector>
-#include <glm/glm.hpp>
-#include <glad/glad.h>
+#include "mesh.h"
 
 namespace tinygltf {
     class Model;
     struct Primitive;
+    struct Node;
 }
 
-class Model : public IRenderable {
+class Model {
 public:
     explicit Model(const std::string& path);
-
-    void Init() override;
-    void Update(float dt) override;
-    void Render(const glm::mat4& view, const glm::mat4& projection) override;
-
+    bool Load(); //Load glb file
+    const std::vector<std::shared_ptr<Mesh>>& GetMeshes() const;
+    const std::vector<glm::mat4>& GetMeshLocalTransforms() const;
+    const std::vector<std::string>& GetMeshNames() const;
 private:
-    struct Mesh {
-        GLuint vao, vbo, ebo;
-        int indexCount;
-    };
-
     std::string filePath;
-    std::vector<Mesh> meshes;
 
-    void LoadGLTF();     // tinygltf 加载器
-    Mesh ProcessMesh(const tinygltf::Model& model, const tinygltf::Primitive& primitive);
-    std::unique_ptr<Shader> shader;
+    //gltf model data
+    std::vector<std::shared_ptr<Mesh>> meshes;
+    std::vector<glm::mat4> meshLocalTransforms;
+    std::vector<std::string> meshNames;
+
+    // process scene graph nodes recursively
+    void ProcessNode(
+        const tinygltf::Model& gltf,
+        const tinygltf::Node& node,
+        const glm::mat4& parentTransform
+    );
+
+    // process a single mesh primitive and return a Mesh object
+    std::shared_ptr<Mesh> ProcessMesh(
+        const tinygltf::Model& gltf,
+        const tinygltf::Primitive& prim
+    );
+
 };

@@ -1,222 +1,223 @@
-#include <cstdint>
-#include <iostream>
-#include <glm/gtc/matrix_transform.hpp>
 #include "model.h"
-
-
 #define TINYGLTF_IMPLEMENTATION
-#define TINYGLTF_NO_STB_IMAGE_WRITE
 #define STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <tiny_gltf.h>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <iostream>
 
-Model::Model(const std::string& path)
-    : filePath(path) {
+Model::Model(const std::string& path) :filePath(path) {}
+
+const std::vector<std::shared_ptr<Mesh>>& Model::GetMeshes() const {
+    return meshes;
+}
+const std::vector<glm::mat4>& Model::GetMeshLocalTransforms() const {
+    return meshLocalTransforms;
+}
+const std::vector<std::string>& Model::GetMeshNames() const {
+    return meshNames;
 }
 
-void Model::Init() {
-    LoadGLTF();
-
-    // 这里先复用你的 skybox shader，只是为了快速看到模型
-    // 后面你可以换成专门的 model shader
-    shader = std::make_unique<Shader>(
-        "../code/Shaders/model.vert",
-        "../code/Shaders/model.frag"
-    );
-}
-
-void Model::Update(float /*dt*/) {
-    // 当前不做动画
-}
-
-void Model::Render(const glm::mat4& view, const glm::mat4& projection) {
-    if (!shader) return;
-
-    shader->use();
-    shader->setMat4("view", view);
-    shader->setMat4("projection", projection);
-
-    // === 预览模式：缩放模型到合理大小，并移出原点 ===
-    glm::mat4 modelMat = glm::mat4(1.0f);
-    modelMat = glm::scale(modelMat, glm::vec3(0.005f));
-    shader->setMat4("model", modelMat);
-
-    for (const auto& mesh : meshes) {
-        glBindVertexArray(mesh.vao);
-        glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, 0);
-    }
-    glBindVertexArray(0);
-}
-
-// glb / glTF 加载
-void Model::LoadGLTF() {
+bool Model::Load() {
     tinygltf::TinyGLTF loader;
     tinygltf::Model gltfModel;
     std::string err;
     std::string warn;
-
-    bool ok = false;
-
-    // 你现在用的是 .glb，这里直接使用二进制加载
-    // 如果想兼容 .gltf，可以加扩展名判断
-    ok = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, filePath);
-
-    if (!warn.empty()) {
-        std::cerr << "[tinygltf warning] " << warn << std::endl;
+    bool ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, filePath);
+    if (!warn.empty()) { std::cerr << "Warning: " << warn << std::endl; }
+    if (!err.empty()) { std::cerr << "Error: " << err << std::endl; }
+    if (!ret) {
+        std::cerr << "Failed to load glTF: " << filePath << std::endl;
+        return false;
     }
 
-    if (!ok) {
-        std::cerr << "Failed to load glTF/glb: " << err << std::endl;
-        return;
-    }
-
-    if (gltfModel.scenes.empty()) {
-        std::cerr << "No scene in glTF" << std::endl;
-        return;
-    }
+    meshes.clear();
+    meshLocalTransforms.clear();
+    meshNames.clear();
 
     const tinygltf::Scene& scene = gltfModel.scenes[gltfModel.defaultScene];
-
-    // 简单遍历根节点（够你现在测试用）
     for (int nodeIndex : scene.nodes) {
         const tinygltf::Node& node = gltfModel.nodes[nodeIndex];
-        if (node.mesh >= 0) {
-            const tinygltf::Mesh& mesh = gltfModel.meshes[node.mesh];
-            for (const auto& prim : mesh.primitives) {
-                meshes.push_back(ProcessMesh(gltfModel, prim));
-            }
-        }
+        ProcessNode(gltfModel, node, glm::mat4(1.0f));
     }
-
-    std::cout << "Loaded glTF/glb: " << filePath
-        << ", meshes = " << meshes.size() << std::endl;
+    return true;
 }
 
-Model::Mesh Model::ProcessMesh(const tinygltf::Model& model,
-    const tinygltf::Primitive& primitive) {
-    Mesh out{};
+static glm::mat4 ComposeTRS(const tinygltf::Node& node) {
+    glm::vec3 translation(0.0f);
+    if (node.translation.size() == 3) {
+        translation = glm::vec3(
+            static_cast<float>(node.translation[0]),
+            static_cast<float>(node.translation[1]),
+            static_cast<float>(node.translation[2]));
+    }
 
-    std::vector<float> vertices;
+    glm::quat rotation(1.0f, 0.0f, 0.0f, 0.0f);
+    if (node.rotation.size() == 4) {
+        rotation = glm::quat(
+            static_cast<float>(node.rotation[3]),
+            static_cast<float>(node.rotation[0]),
+            static_cast<float>(node.rotation[1]),
+            static_cast<float>(node.rotation[2]));
+    }
+
+    glm::vec3 scale(1.0f);
+    if (node.scale.size() == 3) {
+        scale = glm::vec3(
+            static_cast<float>(node.scale[0]),
+            static_cast<float>(node.scale[1]),
+            static_cast<float>(node.scale[2]));
+    }
+
+    glm::mat4 T = glm::translate(glm::mat4(1.0f), translation);
+    glm::mat4 R = glm::mat4_cast(rotation);
+    glm::mat4 S = glm::scale(glm::mat4(1.0f), scale);
+
+    return T * R * S;
+}
+
+void Model::ProcessNode(const tinygltf::Model& gltfModel, const tinygltf::Node& node, const glm::mat4& parentTransform) {
+    glm::mat4 localTransform = ComposeTRS(node);
+    glm::mat4 globalTransform = parentTransform * localTransform;
+
+    // 如果Node包含Mesh，展开Primitive并创建Mesh对象
+    if (node.mesh >= 0 && node.mesh < static_cast<int>(gltfModel.meshes.size())) {
+        const tinygltf::Mesh& mesh = gltfModel.meshes[node.mesh];
+        for (const auto& primitive : mesh.primitives) {
+            std::shared_ptr<Mesh> meshPtr = ProcessMesh(gltfModel, primitive);
+            if (!meshPtr) continue;
+
+            meshes.push_back(meshPtr);
+            meshLocalTransforms.push_back(globalTransform);
+            meshNames.push_back(mesh.name);
+        }
+    }
+
+    // 递归处理子节点
+    for (int childIndex : node.children) {
+        const tinygltf::Node& childNode = gltfModel.nodes[childIndex];
+        ProcessNode(gltfModel, childNode, globalTransform);
+    }
+}
+
+std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tinygltf::Primitive& prim)
+{
+    // ------------------------------
+    // 1. Validate index accessor
+    // ------------------------------
+    if (prim.indices < 0) {
+        std::cerr << "[Model] Primitive has no indices.\n";
+        return nullptr;
+    }
+
+    const tinygltf::Accessor& indexAccessor = gltf.accessors[prim.indices];
+    const tinygltf::BufferView& indexView = gltf.bufferViews[indexAccessor.bufferView];
+    const tinygltf::Buffer& indexBuffer = gltf.buffers[indexView.buffer];
+
+    const unsigned char* indexData = indexBuffer.data.data()
+        + indexView.byteOffset
+        + indexAccessor.byteOffset;
+
     std::vector<unsigned int> indices;
+    indices.reserve(indexAccessor.count);
 
-    // ========== POSITION ==========
-    auto itPos = primitive.attributes.find("POSITION");
-    if (itPos == primitive.attributes.end()) {
-        std::cerr << "Mesh primitive missing POSITION attribute" << std::endl;
-        return out;
+    // ------------------------------
+    // 2. Parse index buffer
+    // ------------------------------
+    if (indexAccessor.componentType == TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT) {
+        const uint16_t* buf = reinterpret_cast<const uint16_t*>(indexData);
+        for (size_t i = 0; i < indexAccessor.count; i++)
+            indices.push_back(static_cast<unsigned int>(buf[i]));
     }
-    const tinygltf::Accessor& posAccessor = model.accessors[itPos->second];
-    const tinygltf::BufferView& posView = model.bufferViews[posAccessor.bufferView];
-    const tinygltf::Buffer& posBuffer = model.buffers[posView.buffer];
-    const float* posData = reinterpret_cast<const float*>(
-        &posBuffer.data[posView.byteOffset + posAccessor.byteOffset]);
-
-    // ========== NORMAL (optional) ==========
-    const float* normalData = nullptr;
-    bool hasNormal = false;
-    auto itNormal = primitive.attributes.find("NORMAL");
-    if (itNormal != primitive.attributes.end()) {
-        hasNormal = true;
-        const tinygltf::Accessor& nAccessor = model.accessors[itNormal->second];
-        const tinygltf::BufferView& nView = model.bufferViews[nAccessor.bufferView];
-        const tinygltf::Buffer& nBuffer = model.buffers[nView.buffer];
-        normalData = reinterpret_cast<const float*>(
-            &nBuffer.data[nView.byteOffset + nAccessor.byteOffset]);
-    }
-
-    // ========== 组装顶点数据：pos(3) + normal(3) ==========
-    vertices.reserve(posAccessor.count * 6);
-    for (size_t i = 0; i < posAccessor.count; ++i) {
-        // position
-        vertices.push_back(posData[i * 3 + 0]);
-        vertices.push_back(posData[i * 3 + 1]);
-        vertices.push_back(posData[i * 3 + 2]);
-
-        // normal
-        if (hasNormal) {
-            vertices.push_back(normalData[i * 3 + 0]);
-            vertices.push_back(normalData[i * 3 + 1]);
-            vertices.push_back(normalData[i * 3 + 2]);
-        }
-        else {
-            // 临时给一个 (0,1,0) 的法线，方便你先看到模型
-            vertices.push_back(0.0f);
-            vertices.push_back(1.0f);
-            vertices.push_back(0.0f);
-        }
-    }
-
-    // ========== 索引 ==========
-    if (primitive.indices >= 0) {
-        const tinygltf::Accessor& idxAccessor = model.accessors[primitive.indices];
-        const tinygltf::BufferView& idxView = model.bufferViews[idxAccessor.bufferView];
-        const tinygltf::Buffer& idxBuffer = model.buffers[idxView.buffer];
-        const unsigned char* idxData =
-            &idxBuffer.data[idxView.byteOffset + idxAccessor.byteOffset];
-
-        indices.reserve(idxAccessor.count);
-
-        for (size_t i = 0; i < idxAccessor.count; ++i) {
-            unsigned int index = 0;
-            switch (idxAccessor.componentType) {
-            case TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE: {
-                index = *(reinterpret_cast<const uint8_t*>(idxData + i * sizeof(uint8_t)));
-                break;
-            }
-            case TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT: {
-                index = *(reinterpret_cast<const uint16_t*>(idxData + i * sizeof(uint16_t)));
-                break;
-            }
-            case TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT: {
-                index = *(reinterpret_cast<const uint32_t*>(idxData + i * sizeof(uint32_t)));
-                break;
-            }
-            default:
-                std::cerr << "Unsupported index component type: "
-                    << idxAccessor.componentType << std::endl;
-                break;
-            }
-            indices.push_back(index);
-        }
+    else if (indexAccessor.componentType == TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT) {
+        const uint32_t* buf = reinterpret_cast<const uint32_t*>(indexData);
+        for (size_t i = 0; i < indexAccessor.count; i++)
+            indices.push_back(buf[i]);
     }
     else {
-        // 没有索引的情况，这里可以按顺序生成 [0,1,2,...]
-        indices.resize(posAccessor.count);
-        for (size_t i = 0; i < posAccessor.count; ++i) {
-            indices[i] = static_cast<unsigned int>(i);
-        }
+        std::cerr << "[Model] Unsupported index component type.\n";
+        return nullptr;
     }
 
-    // ========== 上传到 OpenGL ==========
-    glGenVertexArrays(1, &out.vao);
-    glBindVertexArray(out.vao);
+    // ------------------------------
+    // 3. Determine vertex count
+    // POSITION attribute is mandatory
+    // ------------------------------
+    if (prim.attributes.find("POSITION") == prim.attributes.end()) {
+        std::cerr << "[Model] Primitive missing POSITION attribute.\n";
+        return nullptr;
+    }
 
-    glGenBuffers(1, &out.vbo);
-    glBindBuffer(GL_ARRAY_BUFFER, out.vbo);
-    glBufferData(GL_ARRAY_BUFFER,
-        vertices.size() * sizeof(float),
-        vertices.data(),
-        GL_STATIC_DRAW);
+    const int posAccessorIndex = prim.attributes.at("POSITION");
+    const tinygltf::Accessor& posAccessor = gltf.accessors[posAccessorIndex];
+    size_t vertexCount = posAccessor.count;
 
-    glGenBuffers(1, &out.ebo);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, out.ebo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-        indices.size() * sizeof(unsigned int),
-        indices.data(),
-        GL_STATIC_DRAW);
+    std::vector<Vertex> vertices(vertexCount);
 
-    // layout: location 0 → position(3), location 1 → normal(3)
-    const GLsizei stride = 6 * sizeof(float);
+    // ------------------------------
+    // Helper lambda: Read attribute
+    // ------------------------------
+    auto ReadAttribute = [&](const char* attrName,
+        std::function<void(size_t, const unsigned char*)> assignFn)
+        {
+            if (prim.attributes.find(attrName) == prim.attributes.end())
+                return;
 
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(
-        0, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(0));
+            const int accessorIndex = prim.attributes.at(attrName);
+            const tinygltf::Accessor& accessor = gltf.accessors[accessorIndex];
+            const tinygltf::BufferView& view = gltf.bufferViews[accessor.bufferView];
+            const tinygltf::Buffer& buffer = gltf.buffers[view.buffer];
 
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(
-        1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(3 * sizeof(float)));
+            const unsigned char* dataPtr = buffer.data.data()
+                + view.byteOffset
+                + accessor.byteOffset;
 
-    glBindVertexArray(0);
+            size_t stride = accessor.ByteStride(view);
+            if (stride == 0) {
+                std::cerr << "[Model] Invalid stride in attribute.\n";
+                return;
+            }
 
-    out.indexCount = static_cast<int>(indices.size());
-    return out;
+            for (size_t i = 0; i < accessor.count; i++)
+                assignFn(i, dataPtr + stride * i);
+        };
+
+    // ------------------------------
+    // 4. Read POSITION
+    // ------------------------------
+    ReadAttribute("POSITION", [&](size_t i, const unsigned char* ptr) {
+        const float* f = reinterpret_cast<const float*>(ptr);
+        vertices[i].Position = glm::vec3(f[0], f[1], f[2]);
+        });
+
+    // ------------------------------
+    // 5. Read NORMAL (optional)
+    // ------------------------------
+    ReadAttribute("NORMAL", [&](size_t i, const unsigned char* ptr) {
+        const float* f = reinterpret_cast<const float*>(ptr);
+        vertices[i].Normal = glm::vec3(f[0], f[1], f[2]);
+        });
+
+    // ------------------------------
+    // 6. Read TEXCOORD_0 (optional)
+    // ------------------------------
+    ReadAttribute("TEXCOORD_0", [&](size_t i, const unsigned char* ptr) {
+        const float* f = reinterpret_cast<const float*>(ptr);
+        vertices[i].TexCoords = glm::vec2(f[0], f[1]);
+        });
+
+    // ------------------------------
+    // 7. Read TANGENT (optional, glTF uses vec4)
+    // ------------------------------
+    ReadAttribute("TANGENT", [&](size_t i, const unsigned char* ptr) {
+        const float* f = reinterpret_cast<const float*>(ptr);
+        vertices[i].Tangent = glm::vec3(f[0], f[1], f[2]);
+        // f[3] is handedness (ignored for now)
+        });
+
+    // ------------------------------
+    // Construct final Mesh object
+    // ------------------------------
+    return std::make_shared<Mesh>(vertices, indices);
 }

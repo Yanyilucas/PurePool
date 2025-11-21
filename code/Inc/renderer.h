@@ -2,6 +2,7 @@
 #include<vector>
 #include<memory>
 #include"camera.h"
+#include"model.h"
 #include"irenderable.h"
 
 
@@ -20,5 +21,6 @@ public:
     int SCR_HEIGHT;
 private:
     std::unique_ptr<Camera> camera;
+    std::shared_ptr<Model> model;
     std::vector<std::shared_ptr<IRenderable>> renderModules;
 };

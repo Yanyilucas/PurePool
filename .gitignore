@@ -2,8 +2,8 @@
 resources/*
 !resources/skybox/
 !resources/skybox/**
-!resources/mesh/
-!resources/mesh/**
+!resources/blender/
+!resources/blender/**
 
 # C++ GitIgnore
 .vscode/*
