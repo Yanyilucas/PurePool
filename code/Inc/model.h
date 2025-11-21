@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "mesh.h"
+#include "camera.h"
 
 namespace tinygltf {
     class Model;
@@ -18,6 +19,7 @@ public:
     const std::vector<std::shared_ptr<Mesh>>& GetMeshes() const;
     const std::vector<glm::mat4>& GetMeshLocalTransforms() const;
     const std::vector<std::string>& GetMeshNames() const;
+    const CamOpts& GetModelCamOpts() const;
 private:
     std::string filePath;
 
@@ -25,6 +27,7 @@ private:
     std::vector<std::shared_ptr<Mesh>> meshes;
     std::vector<glm::mat4> meshLocalTransforms;
     std::vector<std::string> meshNames;
+    std::vector<CamOpts> cameras;
 
     // process scene graph nodes recursively
     void ProcessNode(
