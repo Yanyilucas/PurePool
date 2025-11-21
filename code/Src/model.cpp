@@ -24,7 +24,8 @@ bool Model::Load() {
     tinygltf::Model gltfModel;
     std::string err;
     std::string warn;
-    bool ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, filePath);
+    // bool ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, filePath);
+    bool ret = loader.LoadASCIIFromFile(&gltfModel, &err, &warn, filePath);
     if (!warn.empty()) { std::cerr << "Warning: " << warn << std::endl; }
     if (!err.empty()) { std::cerr << "Error: " << err << std::endl; }
     if (!ret) {

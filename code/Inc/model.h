@@ -14,7 +14,7 @@ namespace tinygltf {
 class Model {
 public:
     explicit Model(const std::string& path);
-    bool Load(); //Load glb file
+    bool Load(); //Load gltf file
     const std::vector<std::shared_ptr<Mesh>>& GetMeshes() const;
     const std::vector<glm::mat4>& GetMeshLocalTransforms() const;
     const std::vector<std::string>& GetMeshNames() const;
