@@ -21,6 +21,7 @@ private:
     unsigned int skyboxVAO = 0;
     unsigned int skyboxVBO = 0;
     unsigned int cubemapTexture = 0;
+    unsigned int loadCubemap(std::vector<std::string> faces);
     std::unique_ptr<Shader> shader;
 };
 
