@@ -1,11 +1,11 @@
 // SceneObject.cpp
 #include "scene_object.h"
 
-// 构造函数：只存指针，不做 GL 操作
+
 SceneObject::SceneObject(const Model& model)
 {
-    meshes = model.GetMeshes();                    // vector of shared_ptr<Mesh>
-    meshLocalTransforms = model.GetMeshLocalTransforms(); // vector of mat4
+    meshes = model.GetMeshes();
+    meshLocalTransforms = model.GetMeshLocalTransforms();
     // 默认变换：原点、零旋转、单位缩放
     position = glm::vec3(0.0f);
     rotationEulerDeg = glm::vec3(0.0f);
@@ -14,15 +14,13 @@ SceneObject::SceneObject(const Model& model)
 
 void SceneObject::Init() {
     shader = std::make_unique<Shader>(
-        "../code/Shaders/mesh.vert",
-        "../code/Shaders/mesh.frag"
+        "../code/Shaders/mesh_example.vert",
+        "../code/Shaders/mesh_example.frag"
     );
 }
 
 void SceneObject::Update(float /*dt*/) {
     // 默认不做动画
-    // 如果后面有需要（例如让水面缓慢起伏、物体旋转），可以在这里修改 position/rotation
-
 }
 
 void SceneObject::Render(const glm::mat4& view,
@@ -67,7 +65,7 @@ glm::mat4 SceneObject::ComputeModelMatrix() const {
     // 1. 平移
     model = glm::translate(model, position);
 
-    // 2. 旋转（注意顺序：Z * Y * X 或你自己约定的顺序）
+    // 2. 旋转（注意顺序：Z * Y * X）
     glm::vec3 rad = glm::radians(rotationEulerDeg);
     model = glm::rotate(model, rad.x, glm::vec3(1.0f, 0.0f, 0.0f));
     model = glm::rotate(model, rad.y, glm::vec3(0.0f, 1.0f, 0.0f));
