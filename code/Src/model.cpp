@@ -7,7 +7,13 @@
 #include <glm/gtc/quaternion.hpp>
 #include <iostream>
 
-Model::Model(const std::string& path) :filePath(path) {}
+Model::Model(const std::string& path) :filePath(path) {
+    Load();
+    // std::cout << "Model loaded: " << path << std::endl;
+    // for (const auto& name : meshNames) {
+    //     std::cout << " Mesh: " << name << std::endl;
+    // }
+}
 
 const std::vector<std::shared_ptr<Mesh>>& Model::GetMeshes() const {
     return meshes;
@@ -23,13 +29,45 @@ const CamOpts& Model::GetModelCamOpts() const {
     return cameras[0];
 }
 
+std::vector<std::shared_ptr<Mesh>> Model::GetMeshesByPrefix(const std::string& prefix) const {
+    std::vector<std::shared_ptr<Mesh>> result;
+    for (size_t i = 0; i < meshNames.size(); i++) {
+        const std::string& name = meshNames[i];
+        if (name.rfind(prefix, 0) == 0) {
+            result.push_back(meshes[i]);
+        }
+    }
+    return result;
+}
+
+std::vector<glm::mat4> Model::GetTransformsByPrefix(const std::string& prefix) const {
+    std::vector<glm::mat4> result;
+    for (size_t i = 0; i < meshNames.size(); i++) {
+        const std::string& name = meshNames[i];
+        if (name.rfind(prefix, 0) == 0) {
+            result.push_back(meshLocalTransforms[i]);
+        }
+    }
+    return result;
+}
+
 bool Model::Load() {
     tinygltf::TinyGLTF loader;
     tinygltf::Model gltfModel;
     std::string err;
     std::string warn;
-    // bool ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, filePath);
-    bool ret = loader.LoadASCIIFromFile(&gltfModel, &err, &warn, filePath);
+    bool ret = false;
+    if (filePath.size() >= 4 &&
+        filePath.substr(filePath.size() - 4) == ".glb") {
+        // Binary glTF
+        std::cout << "Loading glb file: " << filePath << std::endl;
+        ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, filePath);
+    }
+    else {
+        // ASCII glTF
+        std::cout << "Loading glTF file: " << filePath << std::endl;
+        ret = loader.LoadASCIIFromFile(&gltfModel, &err, &warn, filePath);
+    }
     if (!warn.empty()) { std::cerr << "Warning: " << warn << std::endl; }
     if (!err.empty()) { std::cerr << "Error: " << err << std::endl; }
     if (!ret) {

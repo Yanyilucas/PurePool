@@ -23,7 +23,7 @@ public:
     //Model 负责加载blender导出的 glTF 文件,其中存储了所有Mesh的几何信息和 材质信息(可能有?)
     //Model 作为资源库, 可以被多个 SceneObject 实例共享
     //ScneObject 则负责具体的渲染和变换操作,它在Model中收集所属的 Mesh 实例指针
-    SceneObject(const Model& model);
+    SceneObject(const Model& model, const std::string& meshPrefix = "");
 
     // IRenderable 是一个接口类, 定义了 Init/Update/Render 三个纯虚函数
     // 它表示一个可渲染的实体, 需要在渲染循环中被初始化、更新和渲染
@@ -32,8 +32,7 @@ public:
     // Render 函数负责实际的绘制调用,你需要调用 Shader 和 Mesh 的绘制方法,为此你应当了解着色器编程 GLSL 
     void Init() override;
     void Update(float dt) override;
-    void Render(const glm::mat4& view,
-        const glm::mat4& projection) override;
+    void Render(const glm::mat4& view, const glm::mat4& projection) override;
 
     // ===== 变换接口 =====
     void SetPosition(const glm::vec3& p);
@@ -47,6 +46,8 @@ public:
 
 
 private:
+    // ===== Mesh 标识符 =====
+    std::string meshPrefix;  ///< 只渲染名称以该前缀开头的 Mesh
     // ===== 渲染资源 =====
     std::vector<std::shared_ptr<Mesh>> meshes;
     std::vector<glm::mat4> meshLocalTransforms;

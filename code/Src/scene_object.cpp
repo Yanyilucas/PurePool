@@ -2,10 +2,10 @@
 #include "scene_object.h"
 
 
-SceneObject::SceneObject(const Model& model)
+SceneObject::SceneObject(const Model& model, const std::string& meshPrefix /*= ""*/) : meshPrefix(meshPrefix)
 {
-    meshes = model.GetMeshes();
-    meshLocalTransforms = model.GetMeshLocalTransforms();
+    meshes = model.GetMeshesByPrefix(meshPrefix);
+    meshLocalTransforms = model.GetTransformsByPrefix(meshPrefix);
     // 默认变换：原点、零旋转、单位缩放
     position = glm::vec3(0.0f);
     rotationEulerDeg = glm::vec3(0.0f);

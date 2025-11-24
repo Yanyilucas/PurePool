@@ -20,6 +20,8 @@ public:
     const std::vector<glm::mat4>& GetMeshLocalTransforms() const;
     const std::vector<std::string>& GetMeshNames() const;
     const CamOpts& GetModelCamOpts() const;
+    std::vector<std::shared_ptr<Mesh>> GetMeshesByPrefix(const std::string& prefix) const;
+    std::vector<glm::mat4> GetTransformsByPrefix(const std::string& prefix) const;
 private:
     std::string filePath;
 
