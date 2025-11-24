@@ -4,7 +4,7 @@
 
 Renderer::Renderer(int width, int height) : SCR_WIDTH(width), SCR_HEIGHT(height) {
 
-    model = std::make_shared<Model>("../resources/blender/Pools.gltf");
+    model = std::make_shared<Model>("../resources/blender/Pool.glb");
     camera = std::make_unique<Camera>(model->GetModelCamOpts());
 
     /*more render modules can be added here*/

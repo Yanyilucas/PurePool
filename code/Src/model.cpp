@@ -9,10 +9,10 @@
 
 Model::Model(const std::string& path) :filePath(path) {
     Load();
-    // std::cout << "Model loaded: " << path << std::endl;
-    // for (const auto& name : meshNames) {
-    //     std::cout << " Mesh: " << name << std::endl;
-    // }
+    std::cout << "Model loaded: " << path << std::endl;
+    for (const auto& name : meshNames) {
+        std::cout << " Mesh: " << name << std::endl;
+    }
 }
 
 const std::vector<std::shared_ptr<Mesh>>& Model::GetMeshes() const {
