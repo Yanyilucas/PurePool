@@ -5,6 +5,12 @@
 struct PBRTextureInfo {
     int textureIndex = -1;  // Model::textures[] index
     bool hasTexture() const { return textureIndex >= 0; }
+
+    int texCoord = 0;        // TEXCOORD_0 / TEXCOORD_1
+    bool hasTransform = false;
+    glm::vec2 offset = glm::vec2(0.0f);
+    glm::vec2 scale = glm::vec2(1.0f);
+    float rotation = 0.0f;
 };
 
 struct PBRMaterial {

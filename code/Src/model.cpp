@@ -285,6 +285,47 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
     materials.clear();
     materials.reserve(gltf.materials.size());
 
+    // 通用读取函数：支持 TextureInfo / NormalTextureInfo / OcclusionTextureInfo / EmissiveTextureInfo
+    auto ReadTextureInfo = [](const auto& src, PBRTextureInfo& dst) {
+        dst.textureIndex = src.index;
+        dst.texCoord = src.texCoord;
+        dst.hasTransform = false;
+        dst.offset = glm::vec2(0.0f);
+        dst.scale = glm::vec2(1.0f);
+        dst.rotation = 0.0f;
+
+        auto it = src.extensions.find("KHR_texture_transform");
+        if (it == src.extensions.end()) {
+            return;
+        }
+
+        const tinygltf::Value& ext = it->second;
+        dst.hasTransform = true;
+
+        if (ext.Has("offset")) {
+            const auto& arr = ext.Get("offset").Get<tinygltf::Value::Array>();
+            if (arr.size() >= 2) {
+                dst.offset.x = static_cast<float>(arr[0].GetNumberAsDouble());
+                dst.offset.y = static_cast<float>(arr[1].GetNumberAsDouble());
+            }
+        }
+        if (ext.Has("scale")) {
+            const auto& arr = ext.Get("scale").Get<tinygltf::Value::Array>();
+            if (arr.size() >= 2) {
+                dst.scale.x = static_cast<float>(arr[0].GetNumberAsDouble());
+                dst.scale.y = static_cast<float>(arr[1].GetNumberAsDouble());
+            }
+        }
+        if (ext.Has("rotation")) {
+            dst.rotation = static_cast<float>(
+                ext.Get("rotation").GetNumberAsDouble());
+        }
+        if (ext.Has("texCoord")) {
+            dst.texCoord = static_cast<int>(
+                ext.Get("texCoord").GetNumberAsInt());
+        }
+        };
+
     for (const auto& m : gltf.materials) {
         PBRMaterial mat;
         mat.name = m.name;
@@ -292,33 +333,31 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         // baseColorFactor
         if (m.pbrMetallicRoughness.baseColorFactor.size() == 4) {
             mat.baseColorFactor = glm::vec4(
-                m.pbrMetallicRoughness.baseColorFactor[0],
-                m.pbrMetallicRoughness.baseColorFactor[1],
-                m.pbrMetallicRoughness.baseColorFactor[2],
-                m.pbrMetallicRoughness.baseColorFactor[3]);
+                static_cast<float>(m.pbrMetallicRoughness.baseColorFactor[0]),
+                static_cast<float>(m.pbrMetallicRoughness.baseColorFactor[1]),
+                static_cast<float>(m.pbrMetallicRoughness.baseColorFactor[2]),
+                static_cast<float>(m.pbrMetallicRoughness.baseColorFactor[3]));
         }
 
         // metallic / roughness
-        mat.metallicFactor = (float)m.pbrMetallicRoughness.metallicFactor;
-        mat.roughnessFactor = (float)m.pbrMetallicRoughness.roughnessFactor;
+        mat.metallicFactor = static_cast<float>(m.pbrMetallicRoughness.metallicFactor);
+        mat.roughnessFactor = static_cast<float>(m.pbrMetallicRoughness.roughnessFactor);
 
-        // textures
-        mat.baseColorTexture.textureIndex =
-            m.pbrMetallicRoughness.baseColorTexture.index;
-
-        mat.metallicRoughnessTexture.textureIndex =
-            m.pbrMetallicRoughness.metallicRoughnessTexture.index;
-
-        mat.normalTexture.textureIndex = m.normalTexture.index;
-        mat.occlusionTexture.textureIndex = m.occlusionTexture.index;
-        mat.emissiveTexture.textureIndex = m.emissiveTexture.index;
+        // 读取所有纹理：包含 KHR_texture_transform
+        ReadTextureInfo(m.pbrMetallicRoughness.baseColorTexture,
+            mat.baseColorTexture);
+        ReadTextureInfo(m.pbrMetallicRoughness.metallicRoughnessTexture,
+            mat.metallicRoughnessTexture);
+        ReadTextureInfo(m.normalTexture, mat.normalTexture);
+        ReadTextureInfo(m.occlusionTexture, mat.occlusionTexture);
+        ReadTextureInfo(m.emissiveTexture, mat.emissiveTexture);
 
         // emissiveFactor
         if (m.emissiveFactor.size() == 3) {
             mat.emissiveFactor = glm::vec3(
-                m.emissiveFactor[0],
-                m.emissiveFactor[1],
-                m.emissiveFactor[2]);
+                static_cast<float>(m.emissiveFactor[0]),
+                static_cast<float>(m.emissiveFactor[1]),
+                static_cast<float>(m.emissiveFactor[2]));
         }
 
         materials.push_back(mat);

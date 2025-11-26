@@ -76,6 +76,11 @@ void Shader::setFloat(const std::string& name, float value) const
     glUniform1f(glGetUniformLocation(ID, name.c_str()), value);
 }
 
+void Shader::setVec2(const std::string& name, const glm::vec2& vec) const
+{
+    glUniform2fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(vec));
+}
+
 void Shader::setVec3(const std::string& name, const glm::vec3& vec) const
 {
     glUniform3fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(vec));
@@ -93,41 +98,75 @@ void Shader::setMat4(const std::string& name, const glm::mat4& mat) const
 
 void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
 {
+    use(); // 确保当前 shader 激活
+
+    //
+    // ======== 基础参数 ========
+    //
     setVec4("baseColorFactor", mat.baseColorFactor);
     setFloat("metallicFactor", mat.metallicFactor);
     setFloat("roughnessFactor", mat.roughnessFactor);
 
-    // baseColor texture
+    //
+    // ======== baseColorTexture （含 transform）========
+    //
     if (mat.baseColorTexture.hasTexture()) {
         int tid = mat.baseColorTexture.textureIndex;
         model.GetTextures()[tid].Bind(0);
+
         setInt("baseColorTex", 0);
         setInt("hasBaseColorTex", 1);
+
+        // transform uniforms
+        setInt("baseColor_hasTransform", mat.baseColorTexture.hasTransform ? 1 : 0);
+        setVec2("baseColor_offset", mat.baseColorTexture.offset);
+        setVec2("baseColor_scale", mat.baseColorTexture.scale);
+        setFloat("baseColor_rotation", mat.baseColorTexture.rotation);
     }
     else {
         setInt("hasBaseColorTex", 0);
+        setInt("baseColor_hasTransform", 0);
     }
 
-    // metal-roughness texture
+    //
+    // ======== metallic-roughness texture（含 transform）========
+    //
     if (mat.metallicRoughnessTexture.hasTexture()) {
         int tid = mat.metallicRoughnessTexture.textureIndex;
         model.GetTextures()[tid].Bind(1);
+
         setInt("metalRoughTex", 1);
         setInt("hasMetalRoughTex", 1);
+
+        setInt("metalRough_hasTransform", mat.metallicRoughnessTexture.hasTransform ? 1 : 0);
+        setVec2("metalRough_offset", mat.metallicRoughnessTexture.offset);
+        setVec2("metalRough_scale", mat.metallicRoughnessTexture.scale);
+        setFloat("metalRough_rotation", mat.metallicRoughnessTexture.rotation);
     }
     else {
         setInt("hasMetalRoughTex", 0);
+        setInt("metalRough_hasTransform", 0);
     }
 
-    // normal map
+    //
+    // ======== normal map =========
+    //
     if (mat.normalTexture.hasTexture()) {
         int tid = mat.normalTexture.textureIndex;
         model.GetTextures()[tid].Bind(2);
+
         setInt("normalTex", 2);
         setInt("hasNormalTex", 1);
+
+        // normal map 也可以支持 transform（如你的 glTF 里启用）
+        setInt("normal_hasTransform", mat.normalTexture.hasTransform ? 1 : 0);
+        setVec2("normal_offset", mat.normalTexture.offset);
+        setVec2("normal_scale", mat.normalTexture.scale);
+        setFloat("normal_rotation", mat.normalTexture.rotation);
     }
     else {
         setInt("hasNormalTex", 0);
+        setInt("normal_hasTransform", 0);
     }
 }
 
