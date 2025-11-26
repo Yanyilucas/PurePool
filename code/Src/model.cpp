@@ -327,19 +327,24 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
 
 
 void Model::LoadTextures(const tinygltf::Model& gltf) {
-    textures.clear();
-    textures.reserve(gltf.images.size());
+    textures.resize(gltf.textures.size());
 
-    for (const auto& img : gltf.images) {
-        Texture2D tex;
-        tex.LoadFromMemory(
+    for (size_t i = 0; i < gltf.textures.size(); i++) {
+        const tinygltf::Texture& tex = gltf.textures[i];
+
+        int src = tex.source; // index into gltf.images
+        if (src < 0 || src >= gltf.images.size())
+            continue;
+
+        const tinygltf::Image& img = gltf.images[src];
+
+        textures[i].LoadFromMemory(
             img.image.data(),
             img.width,
             img.height,
             img.component,
-            /* srgb */ true
+            true
         );
-        textures.push_back(std::move(tex));
     }
 }
 
