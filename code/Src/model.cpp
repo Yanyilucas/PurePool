@@ -9,25 +9,12 @@
 
 Model::Model(const std::string& path) :filePath(path) {
     Load();
-    std::cout << "Model loaded: " << path << std::endl;
     for (const auto& name : meshNames) {
         std::cout << " Mesh: " << name << std::endl;
     }
 }
 
-const std::vector<std::shared_ptr<Mesh>>& Model::GetMeshes() const {
-    return meshes;
-}
-const std::vector<glm::mat4>& Model::GetMeshLocalTransforms() const {
-    return meshLocalTransforms;
-}
-const std::vector<std::string>& Model::GetMeshNames() const {
-    return meshNames;
-}
 
-const CamOpts& Model::GetModelCamOpts() const {
-    return cameras[0];
-}
 
 std::vector<std::shared_ptr<Mesh>> Model::GetMeshesByPrefix(const std::string& prefix) const {
     std::vector<std::shared_ptr<Mesh>> result;
@@ -80,13 +67,13 @@ bool Model::Load() {
     meshNames.clear();
 
     const tinygltf::Scene& scene = gltfModel.scenes[gltfModel.defaultScene];
-    for (int nodeIndex : scene.nodes) {
-        const tinygltf::Node& node = gltfModel.nodes[nodeIndex];
-        ProcessNode(gltfModel, node, glm::mat4(1.0f));
+    for (int rootNodeIndex : scene.nodes) {
+        ProcessNode(gltfModel, rootNodeIndex, glm::mat4(1.0f));
     }
     return true;
 }
 
+//* Compose transformation matrix from translation, rotation, scale
 static glm::mat4 ComposeTRS(const tinygltf::Node& node) {
     glm::vec3 translation(0.0f);
     if (node.translation.size() == 3) {
@@ -120,60 +107,46 @@ static glm::mat4 ComposeTRS(const tinygltf::Node& node) {
     return T * R * S;
 }
 
-void Model::ProcessNode(const tinygltf::Model& gltf, const tinygltf::Node& node, const glm::mat4& parentTransform) {
-    glm::mat4 localTransform = ComposeTRS(node);
-    glm::mat4 globalTransform = parentTransform * localTransform;
+void Model::ProcessNode(const tinygltf::Model& gltf, int nodeIndex, const glm::mat4& parentTransform) {
+    const tinygltf::Node& node = gltf.nodes[nodeIndex];
 
+    // 1. 构造 ModelNode
+    ModelNode modelNode;
+    modelNode.name = node.name;
+    modelNode.localTransform = ComposeTRS(node);
+    modelNode.globalTransform = parentTransform * modelNode.localTransform;
 
-    if (node.mesh >= 0 && node.mesh < static_cast<int>(gltf.meshes.size())) {
-        const tinygltf::Mesh& mesh = gltf.meshes[node.mesh];
-        for (const auto& primitive : mesh.primitives) {
-            std::shared_ptr<Mesh> meshPtr = ProcessMesh(gltf, primitive);
-            if (!meshPtr) continue;
+    // 2. 处理 Mesh
+    if (node.mesh >= 0 && node.mesh < gltf.meshes.size()) {
+        const tinygltf::Mesh& gltfMesh = gltf.meshes[node.mesh];
+        const size_t primitiveCount = gltfMesh.primitives.size();
 
-            meshes.push_back(meshPtr);
-            meshLocalTransforms.push_back(globalTransform);
-            meshNames.push_back(mesh.name);
+        // 一个 glTF Mesh 可能包含多个 Primitive
+        // Mesh x Primitive -> meshIndex
+        for (const auto& prim : gltfMesh.primitives) {
+            int materialIndex = prim.material;
+            std::shared_ptr<Mesh> meshPtr = ProcessMesh(gltf, prim, materialIndex);
+            if (meshPtr) {
+                int newMeshIndex = static_cast<int>(meshes.size());
+                meshes.push_back(meshPtr);
+                meshLocalTransforms.push_back(modelNode.globalTransform);
+                meshNames.push_back(gltfMesh.name);
+                // 仅设置第一个 Primitive 的 meshIndex
+                if (modelNode.meshIndex < 0) { modelNode.meshIndex = newMeshIndex; }
+            }
         }
     }
 
-    if (node.camera >= 0 && node.camera < static_cast<int>(gltf.cameras.size())) {
-        const tinygltf::Camera& srcCam = gltf.cameras[node.camera];
-        CamOpts camInfo;
-        // ========== 1. 从 globalTransform 提取相机姿态 ==========
-        glm::vec3 position = glm::vec3(globalTransform[3]);
-        glm::vec3 right = glm::vec3(globalTransform[0]);
-        glm::vec3 up = glm::vec3(globalTransform[1]);
-        glm::vec3 forward = -glm::vec3(globalTransform[2]); // glTF camera looks along -Z
-
-        camInfo.POSITION = position;
-        camInfo.WORLD_UP = glm::normalize(up);
-
-        // 根据 forward 向量反算 yaw/pitch
-        forward = glm::normalize(forward);
-
-        float yaw = glm::degrees(std::atan2(forward.z, forward.x));
-        float pitch = glm::degrees(std::asin(forward.y));
-
-        camInfo.YAW = yaw;
-        camInfo.PITCH = pitch;
-
-        // ========== 3. FOV / znear / zfar（glTF 参数） ==========
-        if (srcCam.type == "perspective") {
-            camInfo.FOV = glm::degrees(float(srcCam.perspective.yfov));
-            camInfo.NEAR_PLANE = static_cast<float>(srcCam.perspective.znear);
-            camInfo.FAR_PLANE = static_cast<float>(srcCam.perspective.zfar);
-        }
-        cameras.push_back(camInfo);
-    }
-    // 递归处理子节点
+    // 3. 递归处理子节点
+    int currNodeIndex = modelNodes.size();
+    modelNodes.push_back(modelNode);
     for (int childIndex : node.children) {
-        const tinygltf::Node& childNode = gltf.nodes[childIndex];
-        ProcessNode(gltf, childNode, globalTransform);
+        ProcessNode(gltf, childIndex, modelNode.globalTransform);
+        modelNodes[currNodeIndex].children.push_back(modelNodes.size() - 1);
     }
 }
 
-std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tinygltf::Primitive& prim)
+std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tinygltf::Primitive& prim, int materialIndex)
 {
     // ------------------------------
     // 1. Validate index accessor
@@ -291,5 +264,5 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     // ------------------------------
     // Construct final Mesh object
     // ------------------------------
-    return std::make_shared<Mesh>(vertices, indices);
+    return std::make_shared<Mesh>(vertices, indices, materialIndex);
 }

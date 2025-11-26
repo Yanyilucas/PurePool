@@ -14,7 +14,7 @@ enum Camera_Movement {
 };
 
 // Default camera values
-struct CamOpts {
+struct CamInfos {
     float YAW = -90.0f;
     float PITCH = 0.0f;
     float SPEED = 8.0f;
@@ -31,7 +31,7 @@ struct CamOpts {
 class Camera {
     // https://learnopengl.com/Getting-started/Camera
 public:
-    Camera(const CamOpts& camopts);
+    Camera(const CamInfos& CamInfos);
     // get view and projection matrices
     // --------------------------------
 
@@ -47,7 +47,7 @@ public:
 
 private:
     // Camera/View space
-    CamOpts opts;
+    CamInfos opts;
     glm::vec3 front;
     glm::vec3 right;
     glm::vec3 up;

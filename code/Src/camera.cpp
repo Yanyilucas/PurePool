@@ -1,9 +1,9 @@
 #include "camera.h"
 
 
-Camera::Camera(const CamOpts& camopts)
+Camera::Camera(const CamInfos& CamInfos)
 {
-    opts = camopts;
+    opts = CamInfos;
     UpdateCameraVectors();
 }
 

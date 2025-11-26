@@ -5,7 +5,7 @@
 Renderer::Renderer(int width, int height) : SCR_WIDTH(width), SCR_HEIGHT(height) {
 
     model = std::make_shared<Model>("../resources/blender/pools.gltf");
-    camera = std::make_unique<Camera>(model->GetModelCamOpts());
+    camera = std::make_unique<Camera>(model->GetModelCamInfos());
 
     /*more render modules can be added here*/
     renderModules.push_back(std::make_shared<Skybox>());

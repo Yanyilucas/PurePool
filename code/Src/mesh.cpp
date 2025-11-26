@@ -1,9 +1,10 @@
 #include "mesh.h"
 
-Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices)
+Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices, int materialIndex)
 {
     this->vertices = vertices;
     this->indices = indices;
+    this->materialIndex = materialIndex;
 
     setupMesh();
 }
