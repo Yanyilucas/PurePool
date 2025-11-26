@@ -9,9 +9,9 @@
 
 Model::Model(const std::string& path) :filePath(path) {
     Load();
-    for (const auto& name : meshNames) {
-        std::cout << " Mesh: " << name << std::endl;
-    }
+    // for (const auto& name : meshNames) {
+    //     std::cout << " Mesh: " << name << std::endl;
+    // }
     return;
 }
 

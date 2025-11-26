@@ -35,14 +35,7 @@ void SceneObject::Render(const glm::mat4& view, const glm::mat4& projection)
 
 void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
     const ModelNode& node = model->GetModelNodes()[nodeIndex];
-    std::cout << "Rendering node " << nodeIndex << std::endl;
     auto& nodes = model->GetModelNodes();
-    if (nodeIndex < 0 || nodeIndex >= (int)nodes.size()) {
-        std::cerr << "Invalid nodeIndex = " << nodeIndex
-            << " nodes.size=" << nodes.size() << std::endl;
-        return;
-    }
-
     glm::mat4 globalXform = parentTransform * node.localTransform;
     //渲染该节点的 Mesh（如果有的话）
     if (node.meshIndex >= 0) {
