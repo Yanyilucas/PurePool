@@ -1,12 +1,9 @@
-// SceneObject.cpp
 #include "scene_object.h"
 
 
-SceneObject::SceneObject(const Model& model, const std::string& meshPrefix /*= ""*/) : meshPrefix(meshPrefix)
+SceneObject::SceneObject(const Model* model, int rootNodeIndex)
+    : model(model), rootNodeIndex(rootNodeIndex)
 {
-    meshes = model.GetMeshesByPrefix(meshPrefix);
-    meshLocalTransforms = model.GetTransformsByPrefix(meshPrefix);
-    // 默认变换：原点、零旋转、单位缩放
     position = glm::vec3(0.0f);
     rotationEulerDeg = glm::vec3(0.0f);
     scale = glm::vec3(1.0f);
@@ -14,8 +11,8 @@ SceneObject::SceneObject(const Model& model, const std::string& meshPrefix /*= "
 
 void SceneObject::Init() {
     shader = std::make_unique<Shader>(
-        "../code/Shaders/mesh_example.vert",
-        "../code/Shaders/mesh_example.frag"
+        "../code/Shaders/mesh_pbr.vert",
+        "../code/Shaders/mesh_pbr.frag"
     );
 }
 
@@ -23,22 +20,43 @@ void SceneObject::Update(float /*dt*/) {
     // 默认不做动画
 }
 
-void SceneObject::Render(const glm::mat4& view,
-    const glm::mat4& projection) {
+void SceneObject::Render(const glm::mat4& view, const glm::mat4& projection)
+{
     shader->use();
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
     shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
     shader->setVec3("lightColor", glm::vec3(1.0f));
-    shader->setVec3("albedo", glm::vec3(1.0f, 1.0f, 1.0f));
 
-    glm::mat4 modelRoot = ComputeModelMatrix();
+    glm::mat4 instanceM = ComputeModelMatrix();
 
-    for (size_t i = 0; i < meshes.size(); i++) {
-        glm::mat4 M = modelRoot * meshLocalTransforms[i];
-        shader->setMat4("model", M);
-        meshes[i]->Draw();
+    RenderNode(rootNodeIndex, instanceM);
+}
+
+void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
+    const ModelNode& node = model->GetModelNodes()[nodeIndex];
+    std::cout << "Rendering node " << nodeIndex << std::endl;
+    auto& nodes = model->GetModelNodes();
+    if (nodeIndex < 0 || nodeIndex >= (int)nodes.size()) {
+        std::cerr << "Invalid nodeIndex = " << nodeIndex
+            << " nodes.size=" << nodes.size() << std::endl;
+        return;
     }
+
+    glm::mat4 globalXform = parentTransform * node.localTransform;
+    //渲染该节点的 Mesh（如果有的话）
+    if (node.meshIndex >= 0) {
+        const auto& mesh = model->GetMeshes()[node.meshIndex];
+        const PBRMaterial& material = model->GetMaterials()[mesh->GetMaterialIndex()];
+        shader->setMat4("model", globalXform);
+        shader->SetMaterial(material, *model);
+        mesh->Draw();
+    }
+
+    // 不需要递归渲染子节点
+    // for (int childIndex : node.children) {
+    //     RenderNode(childIndex, globalXform);
+    // }
 }
 
 // ===== 变换相关 =====

@@ -23,7 +23,8 @@ public:
     //Model 负责加载blender导出的 glTF 文件,其中存储了所有Mesh的几何信息和 材质信息(可能有?)
     //Model 作为资源库, 可以被多个 SceneObject 实例共享
     //ScneObject 则负责具体的渲染和变换操作,它在Model中收集所属的 Mesh 实例指针
-    SceneObject(const Model& model, const std::string& meshPrefix = "");
+    //rootNode 参数指定了场景图中的根节点,SceneObject 将渲染该节点及其所有子节点包含的 Mesh
+    SceneObject(const Model* model, int rootNodeIndex);
 
     // IRenderable 是一个接口类, 定义了 Init/Update/Render 三个纯虚函数
     // 它表示一个可渲染的实体, 需要在渲染循环中被初始化、更新和渲染
@@ -46,12 +47,10 @@ public:
 
 
 private:
-    // ===== Mesh 标识符 =====
-    std::string meshPrefix;  ///< 只渲染名称以该前缀开头的 Mesh
     // ===== 渲染资源 =====
-    std::vector<std::shared_ptr<Mesh>> meshes;
-    std::vector<glm::mat4> meshLocalTransforms;
-    std::shared_ptr<Shader> shader;  ///< 本对象使用的 Shader（可多个对象共享）
+    const Model* model;  ///< 所属模型资源
+    int rootNodeIndex;   ///< 场景图中的根节点索引
+    std::unique_ptr<Shader> shader;  ///< 渲染该物体的着色器
 
     // ===== 变换状态 =====
     glm::vec3 position{ 0.0f, 0.0f, 0.0f };
@@ -60,4 +59,6 @@ private:
 
     // ===== 内部工具函数 =====
     glm::mat4 ComputeModelMatrix() const;
+
+    void RenderNode(int nodeIndex, const glm::mat4& parentTransform);
 };

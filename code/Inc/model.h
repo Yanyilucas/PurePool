@@ -4,7 +4,7 @@
 #include <memory>
 #include "mesh.h"
 #include "camera.h"
-
+#include "pbr_material.h"
 namespace tinygltf {
     class Model;
     struct Primitive;
@@ -28,12 +28,14 @@ public:
     const std::vector<std::shared_ptr<Mesh>>& GetMeshes() const { return meshes; };
     const std::vector<glm::mat4>& GetMeshLocalTransforms() const { return meshLocalTransforms; };
     const std::vector<std::string>& GetMeshNames() const { return meshNames; };
-    const CamInfos& GetModelCamInfos() const { return cameras[0]; };
+    const CamInfos& GetModelCamInfos() const;
     const std::vector<ModelNode>& GetModelNodes() const { return modelNodes; };
+    const std::vector<Texture2D>& GetTextures() const { return textures; };
+    const std::vector<PBRMaterial>& GetMaterials() const { return materials; };
 
     std::vector<std::shared_ptr<Mesh>> GetMeshesByPrefix(const std::string& prefix) const;
     std::vector<glm::mat4> GetTransformsByPrefix(const std::string& prefix) const;
-    
+
 private:
     std::string filePath;
 
@@ -44,8 +46,13 @@ private:
     std::vector<CamInfos> cameras;
     std::vector<ModelNode> modelNodes;
 
+    // 材质与纹理池
+    std::vector<Texture2D> textures;
+    std::vector<PBRMaterial> materials;
+
+
     // process scene graph nodes recursively
-    void ProcessNode(
+    int ProcessNode(
         const tinygltf::Model& gltf,
         int nodeIndex,
         const glm::mat4& parentTransform
@@ -58,4 +65,7 @@ private:
         int materialIndex
     );
 
+    void LoadTextures(const tinygltf::Model& gltf);
+    void LoadMaterials(const tinygltf::Model& gltf);
+    void LoadCameras(const tinygltf::Model& gltf);
 };

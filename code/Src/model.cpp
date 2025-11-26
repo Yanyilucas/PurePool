@@ -12,9 +12,14 @@ Model::Model(const std::string& path) :filePath(path) {
     for (const auto& name : meshNames) {
         std::cout << " Mesh: " << name << std::endl;
     }
+    return;
 }
 
-
+const CamInfos& Model::GetModelCamInfos() const {
+    static CamInfos defaultCam;
+    if (cameras.empty()) return defaultCam;
+    return cameras[0];
+}
 
 std::vector<std::shared_ptr<Mesh>> Model::GetMeshesByPrefix(const std::string& prefix) const {
     std::vector<std::shared_ptr<Mesh>> result;
@@ -37,6 +42,7 @@ std::vector<glm::mat4> Model::GetTransformsByPrefix(const std::string& prefix) c
     }
     return result;
 }
+
 
 bool Model::Load() {
     tinygltf::TinyGLTF loader;
@@ -70,6 +76,11 @@ bool Model::Load() {
     for (int rootNodeIndex : scene.nodes) {
         ProcessNode(gltfModel, rootNodeIndex, glm::mat4(1.0f));
     }
+
+    LoadMaterials(gltfModel);
+    LoadTextures(gltfModel);
+    LoadCameras(gltfModel);
+
     return true;
 }
 
@@ -107,7 +118,7 @@ static glm::mat4 ComposeTRS(const tinygltf::Node& node) {
     return T * R * S;
 }
 
-void Model::ProcessNode(const tinygltf::Model& gltf, int nodeIndex, const glm::mat4& parentTransform) {
+int Model::ProcessNode(const tinygltf::Model& gltf, int nodeIndex, const glm::mat4& parentTransform) {
     const tinygltf::Node& node = gltf.nodes[nodeIndex];
 
     // 1. 构造 ModelNode
@@ -141,10 +152,12 @@ void Model::ProcessNode(const tinygltf::Model& gltf, int nodeIndex, const glm::m
     int currNodeIndex = modelNodes.size();
     modelNodes.push_back(modelNode);
     for (int childIndex : node.children) {
-        ProcessNode(gltf, childIndex, modelNode.globalTransform);
-        modelNodes[currNodeIndex].children.push_back(modelNodes.size() - 1);
+        int childModelNodeIndex = ProcessNode(gltf, childIndex, modelNode.globalTransform);
+        modelNodes[currNodeIndex].children.push_back(childModelNodeIndex);
     }
+    return currNodeIndex;
 }
+
 
 std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tinygltf::Primitive& prim, int materialIndex)
 {
@@ -265,4 +278,90 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     // Construct final Mesh object
     // ------------------------------
     return std::make_shared<Mesh>(vertices, indices, materialIndex);
+}
+
+
+void Model::LoadMaterials(const tinygltf::Model& gltf) {
+    materials.clear();
+    materials.reserve(gltf.materials.size());
+
+    for (const auto& m : gltf.materials) {
+        PBRMaterial mat;
+        mat.name = m.name;
+
+        // baseColorFactor
+        if (m.pbrMetallicRoughness.baseColorFactor.size() == 4) {
+            mat.baseColorFactor = glm::vec4(
+                m.pbrMetallicRoughness.baseColorFactor[0],
+                m.pbrMetallicRoughness.baseColorFactor[1],
+                m.pbrMetallicRoughness.baseColorFactor[2],
+                m.pbrMetallicRoughness.baseColorFactor[3]);
+        }
+
+        // metallic / roughness
+        mat.metallicFactor = (float)m.pbrMetallicRoughness.metallicFactor;
+        mat.roughnessFactor = (float)m.pbrMetallicRoughness.roughnessFactor;
+
+        // textures
+        mat.baseColorTexture.textureIndex =
+            m.pbrMetallicRoughness.baseColorTexture.index;
+
+        mat.metallicRoughnessTexture.textureIndex =
+            m.pbrMetallicRoughness.metallicRoughnessTexture.index;
+
+        mat.normalTexture.textureIndex = m.normalTexture.index;
+        mat.occlusionTexture.textureIndex = m.occlusionTexture.index;
+        mat.emissiveTexture.textureIndex = m.emissiveTexture.index;
+
+        // emissiveFactor
+        if (m.emissiveFactor.size() == 3) {
+            mat.emissiveFactor = glm::vec3(
+                m.emissiveFactor[0],
+                m.emissiveFactor[1],
+                m.emissiveFactor[2]);
+        }
+
+        materials.push_back(mat);
+    }
+}
+
+
+void Model::LoadTextures(const tinygltf::Model& gltf) {
+    textures.clear();
+    textures.reserve(gltf.images.size());
+
+    for (const auto& img : gltf.images) {
+        Texture2D tex;
+        tex.LoadFromMemory(
+            img.image.data(),
+            img.width,
+            img.height,
+            img.component,
+            /* srgb */ true
+        );
+        textures.push_back(std::move(tex));
+    }
+}
+
+
+void Model::LoadCameras(const tinygltf::Model& gltf) {
+    cameras.clear();
+    cameras.reserve(gltf.cameras.size());
+    for (size_t i = 0; i < gltf.nodes.size(); i++) {
+        const auto& node = gltf.nodes[i];
+        if (node.camera < 0) continue;
+        const auto& gltfCam = gltf.cameras[node.camera];
+        CamInfos info;
+        info.POSITION = glm::vec3(
+            modelNodes[i].globalTransform[3][0],
+            modelNodes[i].globalTransform[3][1],
+            modelNodes[i].globalTransform[3][2]
+        );
+        if (gltfCam.type == "perspective") {
+            info.FOV = glm::degrees((float)gltfCam.perspective.yfov);
+            info.NEAR_PLANE = (float)gltfCam.perspective.znear;
+            info.FAR_PLANE = (float)gltfCam.perspective.zfar;
+        }
+        cameras.push_back(info);
+    }
 }

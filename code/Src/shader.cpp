@@ -81,9 +81,54 @@ void Shader::setVec3(const std::string& name, const glm::vec3& vec) const
     glUniform3fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(vec));
 }
 
+void Shader::setVec4(const std::string& name, const glm::vec4& vec) const
+{
+    glUniform4fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(vec));
+}
+
 void Shader::setMat4(const std::string& name, const glm::mat4& mat) const
 {
     glUniformMatrix4fv(glGetUniformLocation(ID, name.c_str()), 1, GL_FALSE, glm::value_ptr(mat));
+}
+
+void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
+{
+    setVec4("baseColorFactor", mat.baseColorFactor);
+    setFloat("metallicFactor", mat.metallicFactor);
+    setFloat("roughnessFactor", mat.roughnessFactor);
+
+    // baseColor texture
+    if (mat.baseColorTexture.hasTexture()) {
+        int tid = mat.baseColorTexture.textureIndex;
+        model.GetTextures()[tid].Bind(0);
+        setInt("baseColorTex", 0);
+        setInt("hasBaseColorTex", 1);
+    }
+    else {
+        setInt("hasBaseColorTex", 0);
+    }
+
+    // metal-roughness texture
+    if (mat.metallicRoughnessTexture.hasTexture()) {
+        int tid = mat.metallicRoughnessTexture.textureIndex;
+        model.GetTextures()[tid].Bind(1);
+        setInt("metalRoughTex", 1);
+        setInt("hasMetalRoughTex", 1);
+    }
+    else {
+        setInt("hasMetalRoughTex", 0);
+    }
+
+    // normal map
+    if (mat.normalTexture.hasTexture()) {
+        int tid = mat.normalTexture.textureIndex;
+        model.GetTextures()[tid].Bind(2);
+        setInt("normalTex", 2);
+        setInt("hasNormalTex", 1);
+    }
+    else {
+        setInt("hasNormalTex", 0);
+    }
 }
 
 void Shader::checkCompileErrors(unsigned int shader, std::string type)
