@@ -3,7 +3,7 @@
 #include "scene_object.h"
 
 Renderer::Renderer(int width, int height) : SCR_WIDTH(width), SCR_HEIGHT(height) {
-    model = std::make_shared<Model>("../resources/blender/pools.gltf");
+    model = std::make_shared<Model>("../resources/blender/demo.glb");
     model->GetModelCamInfos();
     camera = std::make_unique<Camera>(model->GetModelCamInfos());
 
@@ -24,6 +24,7 @@ void Renderer::Init() {
     for (auto& module : renderModules) {
         module->Init();
     }
+    glEnable(GL_FRAMEBUFFER_SRGB);
 }
 
 void Renderer::Update(float dt) {

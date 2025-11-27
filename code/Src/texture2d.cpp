@@ -36,21 +36,32 @@ bool Texture2D::LoadFromMemory(
     }
 
     GLenum format = GL_RGB;
-    if (components == 1) format = GL_RED;
-    else if (components == 2) format = GL_RG;
-    else if (components == 3) format = GL_RGB;
-    else if (components == 4) format = GL_RGBA;
+    GLenum internalFormat = GL_RGB8;   // default linear RGB
+
+    if (components == 1) {
+        format = GL_RED;
+        internalFormat = GL_R8;        // single channel linear
+    }
+    else if (components == 2) {
+        format = GL_RG;
+        internalFormat = GL_RG8;       // two channel linear
+    }
+    else if (components == 3) {
+        format = GL_RGB;
+        internalFormat = srgb ? GL_SRGB8 : GL_RGB8;   // 3-channel sRGB or linear
+    }
+    else if (components == 4) {
+        format = GL_RGBA;
+        internalFormat = srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8; // 4-channel sRGB or linear
+    }
 
     glGenTextures(1, &texID);
     glBindTexture(GL_TEXTURE_2D, texID);
 
-    GLenum internalFormat = (srgb && components >= 3) ? GL_SRGB8_ALPHA8 : GL_RGBA8;
-    if (components == 3 && srgb) internalFormat = GL_SRGB8;
-
     glTexImage2D(GL_TEXTURE_2D, 0,
         internalFormat,
-        width, height,
-        0, format, GL_UNSIGNED_BYTE, data);
+        width, height, 0,
+        format, GL_UNSIGNED_BYTE, data);
 
     glGenerateMipmap(GL_TEXTURE_2D);
 
