@@ -263,6 +263,14 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     ReadAttribute("TEXCOORD_0", [&](size_t i, const unsigned char* ptr) {
         const float* f = reinterpret_cast<const float*>(ptr);
         vertices[i].TexCoords = glm::vec2(f[0], f[1]);
+        // std::cout << "TexCoord 0: " << f[0] << ", " << f[1] << std::endl;
+        });
+
+    ReadAttribute("TEXCOORD_1", [&](size_t i, const unsigned char* ptr) {
+        const float* f = reinterpret_cast<const float*>(ptr);
+        // If TEXCOORD_1 exists, use it instead of TEXCOORD_0
+        vertices[i].TexCoords = glm::vec2(f[0], f[1]);
+        // std::cout << "TexCoord 1: " << f[0] << ", " << f[1] << std::endl;
         });
 
     // ------------------------------
