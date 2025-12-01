@@ -26,12 +26,21 @@ Renderer::Renderer(int width, int height)
 }
 
 void Renderer::Init() {
+    reflectionFBO_.Init(SCR_WIDTH, SCR_HEIGHT);
+    refractionFBO_.Init(SCR_WIDTH, SCR_HEIGHT);
+
     for (auto& module : renderModules) {
         module->Init();
     }
-
     for (auto& module : transparentModules) {
         module->Init();
+
+        WaterSurface* water = dynamic_cast<WaterSurface*>(module.get());
+        if (water) {
+            water->SetReflectionTexture(reflectionFBO_.GetColorTexture());
+            water->SetRefractionTexture(refractionFBO_.GetColorTexture());
+            water->SetRefractionDepthTexture(refractionFBO_.GetDepthTexture());
+        }
     }
     glEnable(GL_FRAMEBUFFER_SRGB);
     glEnable(GL_BLEND); // enable transparency
@@ -54,9 +63,9 @@ void Renderer::Render() {
     for (auto& module : renderModules) {
         module->Render(view, projection);
     }
-    // for (auto& module : transparentModules) {
-    //     module->Render(view, projection);
-    // }
+    for (auto& module : transparentModules) {
+        module->Render(view, projection);
+    }
 }
 
 Camera& Renderer::GetCamera() const {

@@ -37,7 +37,6 @@ void WaterSurface::Render(const glm::mat4& view,
     const glm::mat4& projection)
 {
     if (!shader) return;
-
     shader->use();
 
     // --- Set common matrices ---
@@ -45,8 +44,9 @@ void WaterSurface::Render(const glm::mat4& view,
     shader->setMat4("projection", projection);
 
     // SceneObject 提供 ComputeModelMatrix()
-    glm::mat4 modelMatrix = ComputeModelMatrix();
-
+    glm::mat4 instanceM = ComputeModelMatrix(); // 目前是单位，可以以后给水面加平移/旋转
+    glm::mat4 modelMatrix = instanceM * model->GetModelNodes()[rootNodeIndex].localTransform;
+    shader->setMat4("model", modelMatrix);
     // --- 动态扰动参数 ---
     shader->setFloat("time", time_);
     shader->setFloat("dudvOffset", dudvOffset_);
@@ -84,5 +84,10 @@ void WaterSurface::Render(const glm::mat4& view,
 
     // --- Render mesh ---
     // SceneObject 带有 mesh 渲染逻辑，直接复用：
-    RenderNode(rootNodeIndex, modelMatrix);
+    const ModelNode& node = model->GetModelNodes()[rootNodeIndex];
+
+    if (node.meshIndex >= 0) {
+        const auto& mesh = model->GetMeshes()[node.meshIndex];
+        mesh->Draw();   // 不要材质
+    }
 }
