@@ -45,8 +45,7 @@ public:
     const glm::vec3& GetScale() const { return scale; }
     glm::mat4 GetModelMatrix() const;
 
-
-private:
+protected:
     // ===== 渲染资源 =====
     const Model* model;  ///< 所属模型资源
     int rootNodeIndex;   ///< 场景图中的根节点索引

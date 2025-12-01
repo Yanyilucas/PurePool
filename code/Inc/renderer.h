@@ -4,7 +4,7 @@
 #include"camera.h"
 #include"model.h"
 #include"irenderable.h"
-
+#include"framebuffer.h"
 
 
 class Renderer {
@@ -22,5 +22,11 @@ public:
 private:
     std::unique_ptr<Camera> camera;
     std::shared_ptr<Model> model;
+    
+    
     std::vector<std::shared_ptr<IRenderable>> renderModules;
+    std::vector<std::shared_ptr<IRenderable>> transparentModules;
+
+    ReflectionFBO reflectionFBO_;
+    RefractionFBO refractionFBO_;
 };

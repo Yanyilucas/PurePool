@@ -1,8 +1,12 @@
 #include "renderer.h"
 #include"skybox.h"
-#include "scene_object.h"
+#include "water_surface.h"
+#include "utils.h"
 
-Renderer::Renderer(int width, int height) : SCR_WIDTH(width), SCR_HEIGHT(height) {
+Renderer::Renderer(int width, int height)
+    :SCR_WIDTH(width), SCR_HEIGHT(height),
+    reflectionFBO_(width, height),
+    refractionFBO_(width, height) {
     model = std::make_shared<Model>("../resources/blender/pools.glb");
     model->GetModelCamInfos();
     camera = std::make_unique<Camera>(model->GetModelCamInfos());
@@ -13,9 +17,10 @@ Renderer::Renderer(int width, int height) : SCR_WIDTH(width), SCR_HEIGHT(height)
     for (int nodeIndex = 0; nodeIndex < model->GetModelNodes().size(); ++nodeIndex) {
         const ModelNode& node = model->GetModelNodes()[nodeIndex];
         if (node.meshIndex >= 0) { // 仅渲染包含 Mesh 的节点
-            renderModules.push_back(
-                std::make_shared<SceneObject>(model.get(), nodeIndex)
-            );
+            if (matchPrefixIgnoreCase(node.name, "water"))
+                transparentModules.push_back(std::make_shared<WaterSurface>(model.get(), nodeIndex));
+            else
+                renderModules.push_back(std::make_shared<SceneObject>(model.get(), nodeIndex));
         }
     }
 }
@@ -24,11 +29,20 @@ void Renderer::Init() {
     for (auto& module : renderModules) {
         module->Init();
     }
+
+    for (auto& module : transparentModules) {
+        module->Init();
+    }
     glEnable(GL_FRAMEBUFFER_SRGB);
+    glEnable(GL_BLEND); // enable transparency
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
 void Renderer::Update(float dt) {
     for (auto& module : renderModules) {
+        module->Update(dt);
+    }
+    for (auto& module : transparentModules) {
         module->Update(dt);
     }
 }
@@ -36,9 +50,13 @@ void Renderer::Update(float dt) {
 void Renderer::Render() {
     glm::mat4 view = camera->GetViewMatrix();
     glm::mat4 projection = camera->GetProjectionMatrix(static_cast<float>(SCR_WIDTH) / SCR_HEIGHT);
+    // TODO sigle-pass pipeline -> multi-pass pipeline
     for (auto& module : renderModules) {
         module->Render(view, projection);
     }
+    // for (auto& module : transparentModules) {
+    //     module->Render(view, projection);
+    // }
 }
 
 Camera& Renderer::GetCamera() const {
