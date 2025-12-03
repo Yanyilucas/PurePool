@@ -5,7 +5,7 @@
 in vec3 WorldPos;
 in vec3 Normal;
 in vec2 TexCoord;
-
+in vec4 clipSpacePos;
 out vec4 FragColor;
 
 uniform sampler2D reflectionTex;
@@ -37,12 +37,15 @@ void main()
 
     //* 采样DUDV贴图获取扰动
     // ------------------------------
-    vec2 dudv = texture(dudvMap, vec2(TexCoord.x + dudvOffset, TexCoord.y)).rg;
+    vec2 ndc = clipSpacePos.xy / clipSpacePos.w;  // -1~1
+    vec2 screenUV = ndc * 0.5 + 0.5;
+    vec2 dudv = texture(dudvMap, vec2(screenUV.x + dudvOffset, screenUV.y)).rg;
     dudv = dudv * 2.0 - 1.0;
     dudv *= waveStrength;
 
     // 扰动后的纹理坐标
-    vec2 distortedCoords = TexCoord + vec2(dudv.x, dudv.y + dudvOffset);
+
+    vec2 distortedCoords = screenUV + dudv;
     distortedCoords = clamp(distortedCoords, 0.001, 0.999);
 
     //* Fresnel计算

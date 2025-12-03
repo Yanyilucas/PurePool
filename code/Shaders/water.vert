@@ -20,6 +20,7 @@ uniform vec4 clipPlane;
 out vec3 WorldPos;
 out vec3 Normal;
 out vec2 TexCoord;
+out vec4 clipSpacePos;
 
 void main()
 {
@@ -36,5 +37,6 @@ void main()
     gl_ClipDistance[0] = dot(vec4(WorldPos, 1.0), clipPlane);
 
     // 最终顶点位置
-    gl_Position = projection * view * world;
+    clipSpacePos = projection * view * world;
+    gl_Position = clipSpacePos;
 }
