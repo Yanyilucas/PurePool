@@ -33,7 +33,7 @@ public:
     // Render 函数负责实际的绘制调用,你需要调用 Shader 和 Mesh 的绘制方法,为此你应当了解着色器编程 GLSL 
     void Init() override;
     void Update(float dt) override;
-    void Render(const glm::mat4& view, const glm::mat4& projection) override;
+    void Render(const Camera& camera, float aspect) override;
 
     // ===== 变换接口 =====
     void SetPosition(const glm::vec3& p);

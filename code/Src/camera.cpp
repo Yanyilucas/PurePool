@@ -19,6 +19,11 @@ glm::mat4 Camera::GetProjectionMatrix(float aspect) const
     return glm::perspective(glm::radians(opts.FOV), aspect, opts.NEAR_PLANE, opts.FAR_PLANE);
 }
 
+glm::vec4 Camera::GetPosition() const
+{
+    return glm::vec4(opts.POSITION, 1.0f);
+}
+
 
 void Camera::UpdateCameraVectors()
 {

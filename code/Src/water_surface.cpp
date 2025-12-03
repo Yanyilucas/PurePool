@@ -7,21 +7,16 @@ WaterSurface::WaterSurface(const Model* model, int nodeIndex)
 }
 
 void WaterSurface::Init() {
-    // 1. 加载水面着色器
     shader = std::make_unique<Shader>(
         "../code/Shaders/water.vert",
         "../code/Shaders/water.frag"
     );
-    if (!shader) {
-        std::cerr << "[WaterSurface] Shader load failed!" << std::endl;
-    }
-    // 2. 使用 Texture2D 加载水面专用纹理（dudv + normal）
-    if (!dudvMap_.LoadFromFile("../resources/water/water_dudv.png", false)) {
+
+
+    if (!dudvMap_.LoadFromFile("../resources/water/water_dudv.png", false))
         std::cerr << "[WaterSurface] failed to load dudv map." << std::endl;
-    }
-    if (!normalMap_.LoadFromFile("../resources/water/water_normal.png", false)) {
+    if (!normalMap_.LoadFromFile("../resources/water/water_normal.png", false))
         std::cerr << "[WaterSurface] failed to load normal map." << std::endl;
-    }
 }
 
 void WaterSurface::Update(float dt) {
@@ -33,16 +28,19 @@ void WaterSurface::Update(float dt) {
     if (dudvOffset_ > 1.0f) dudvOffset_ -= 1.0f; // 保持在 [0,1] 之间
 }
 
-void WaterSurface::Render(const glm::mat4& view,
-    const glm::mat4& projection)
+void WaterSurface::Render(const Camera& camera, float aspect)
 {
+
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
+    glm::vec4 cameraPos = camera.GetPosition();
+
     if (!shader) return;
     shader->use();
-
     // --- Set common matrices ---
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
-
+    shader->setVec4("cameraPos", cameraPos);
     // SceneObject 提供 ComputeModelMatrix()
     glm::mat4 instanceM = ComputeModelMatrix(); // 目前是单位，可以以后给水面加平移/旋转
     glm::mat4 modelMatrix = instanceM * model->GetModelNodes()[rootNodeIndex].localTransform;
@@ -54,7 +52,6 @@ void WaterSurface::Render(const glm::mat4& view,
     shader->setFloat("fresnelBias", fresnelBias_);
     shader->setFloat("fresnelScale", fresnelScale_);
     shader->setFloat("fresnelPower", fresnelPower_);
-
     shader->setVec3("shallowColor", shallowColor_);
     shader->setVec3("deepColor", deepColor_);
 

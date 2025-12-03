@@ -37,6 +37,7 @@ public:
 
     glm::mat4 GetViewMatrix() const;
     glm::mat4 GetProjectionMatrix(float aspect) const;
+    glm::vec4 GetPosition() const;
 
     // process input
     // -------------

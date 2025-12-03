@@ -28,6 +28,7 @@ uniform vec3 deepColor;
 
 uniform mat4 view;
 uniform mat4 projection;
+uniform vec4 cameraPos;
 
 void main()
 {
@@ -46,11 +47,8 @@ void main()
 
     //* Fresnel计算
     // ------------------------------
-    // 从 view 反解相机位置
-    // TODO: uniform vec3 cameraPos;优化矩阵求逆向
-    vec3 cameraPos = (inverse(view)[3]).xyz;
     // 入射方向=从相机指向片元
-    vec3 I = normalize(WorldPos - cameraPos);
+    vec3 I = normalize(WorldPos - cameraPos.xyz);
     // Fresnel: 基于视角和法线夹角调整反射权重
     float fresnelFactor =
         fresnelBias + fresnelScale * pow(1.0 - max(dot(N, -I), 0.0), fresnelPower);

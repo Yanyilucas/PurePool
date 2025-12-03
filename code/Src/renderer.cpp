@@ -57,19 +57,19 @@ void Renderer::Update(float dt) {
 
 void Renderer::Render() {
     glEnable(GL_CLIP_DISTANCE0);
-    glm::mat4 view = camera->GetViewMatrix();
-    glm::mat4 projection = camera->GetProjectionMatrix(static_cast<float>(SCR_WIDTH) / SCR_HEIGHT);
+    float aspect = static_cast<float>(SCR_WIDTH) / SCR_HEIGHT;
+
     // TODO sigle-pass pipeline -> multi-pass pipeline
     if (skybox) {
-        skybox->Render(view, projection);
+        skybox->Render(*camera, aspect);
     }
 
     for (auto& module : renderModules) {
-        module->Render(view, projection);
+        module->Render(*camera, aspect);
     }
 
     if (waterSurface) {
-        waterSurface->Render(view, projection);
+        waterSurface->Render(*camera, aspect);
     }
 }
 

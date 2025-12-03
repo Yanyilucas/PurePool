@@ -15,7 +15,7 @@ class Skybox : public IRenderable {
 public:
     void Init() override;
     void Update(float dt) override;
-    void Render(const glm::mat4& view, const glm::mat4& projection) override;
+    void Render(const Camera& camera, float aspect) override;
 
 private:
     unsigned int skyboxVAO = 0;

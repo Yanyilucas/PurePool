@@ -7,10 +7,9 @@ class WaterSurface : public SceneObject {
 public:
     WaterSurface(const Model* model, int nodeIndex);
 
-    // 生命周期接口
-    virtual void Init() override;
-    virtual void Update(float dt) override;
-    virtual void Render(const glm::mat4& view, const glm::mat4& projection) override;
+    void Init() override;
+    void Update(float dt) override;
+    void Render(const Camera& camera, float aspect) override;
 
     // Renderer 会通过这些接口塞进 FBO 纹理
     void SetReflectionTexture(unsigned int tex) { reflectionTex_ = tex; }

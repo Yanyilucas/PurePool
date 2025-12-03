@@ -81,8 +81,10 @@ void Skybox::Update(float dt)
     // No update needed for static skybox
 }
 
-void Skybox::Render(const glm::mat4& view, const glm::mat4& projection)
+void Skybox::Render(const Camera& camera, float aspect)
 {
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
     glDepthFunc(GL_LEQUAL); // Skybox depth trick
     shader->use();
     // Set uniforms: view and projection matrices

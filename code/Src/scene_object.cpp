@@ -20,14 +20,16 @@ void SceneObject::Update(float /*dt*/) {
     // 默认不做动画
 }
 
-void SceneObject::Render(const glm::mat4& view, const glm::mat4& projection)
+void SceneObject::Render(const Camera& camera, float aspect)
 {
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
+
     shader->use();
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
     shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
     shader->setVec3("lightColor", glm::vec3(1.0f));
-
     glm::mat4 instanceM = ComputeModelMatrix();
 
     RenderNode(rootNodeIndex, instanceM);
