@@ -2,25 +2,39 @@
 
 #version 410 core
 
-layout (location = 0) in vec3 aPos;
-layout (location = 1) in vec3 aNormal;
-layout (location = 2) in vec2 aTexCoord;
+// 顶点属性: 位置, 法线, UV坐标
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aTexCoord;
 
+// MVP变换矩阵
 uniform mat4 model;
 uniform mat4 view;
 uniform mat4 projection;
 
+// 裁剪平面(世界空间)
+// Ax + By + Cz + D = 0
+uniform vec4 clipPlane;
+
+// 输出到frag着色器的插值
 out vec3 WorldPos;
 out vec3 Normal;
 out vec2 TexCoord;
 
 void main()
 {
+    // 把顶点从模型空间转换到世界空间
     vec4 world = model * vec4(aPos, 1.0);
     WorldPos = world.xyz;
 
+    // 法线变换
     Normal = mat3(transpose(inverse(model))) * aNormal;
     TexCoord = aTexCoord;
 
+    // 齐次世界坐标系代入平面方程进行裁剪
+    // gl_ClipDistance[0] < 0 时裁剪该顶点
+    gl_ClipDistance[0] = dot(vec4(WorldPos, 1.0), clipPlane);
+
+    // 最终顶点位置
     gl_Position = projection * view * world;
 }
