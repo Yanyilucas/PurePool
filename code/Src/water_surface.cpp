@@ -48,11 +48,12 @@ void WaterSurface::Render(const Camera& camera, float aspect)
     shader->setFloat("time", time_);
     shader->setFloat("dudvOffset", dudvOffset_);
     shader->setFloat("waveStrength", waveStrength_);
-    shader->setFloat("fresnelBias", fresnelBias_);
-    shader->setFloat("fresnelScale", fresnelScale_);
     shader->setFloat("fresnelPower", fresnelPower_);
-    shader->setVec3("shallowColor", shallowColor_);
-    shader->setVec3("deepColor", deepColor_);
+    shader->setFloat("eta", eta_);
+    shader->setFloat("deepBoost", deepBoost_);
+    shader->setVec3("absorptionCoeff", absorptionCoeff_);
+    shader->setVec3("inScatteringColor", inScatteringColor_);
+    shader->setVec2("nearFarPlanes", camera.GetNearFarPlanes());
 
     // --- Bind Water-specific textures ---
     // 0: reflection

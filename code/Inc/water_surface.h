@@ -45,9 +45,9 @@ private:
     float waveStrength_ = 0.02f;
 
     // 水体光学参数（可选扩展）
-    float fresnelBias_ = 0.1f;
-    float fresnelScale_ = 1.0f;
-    float fresnelPower_ = 3.0f;
-    glm::vec3 shallowColor_ = glm::vec3(0.0f, 0.4f, 0.7f);
-    glm::vec3 deepColor_ = glm::vec3(0.0f, 0.1f, 0.2f);
+    const float eta_ = 1.333f; // 水的折射率
+    const float fresnelPower_ = 4.0f; // Fresnel 指数
+    const glm::vec3 absorptionCoeff_ = glm::vec3(0.10f, 0.12f, 0.20f);
+    const glm::vec3 inScatteringColor_ = glm::vec3(0.05f, 0.15f, 0.60f);
+    const float deepBoost_ = 1.1f;
 };

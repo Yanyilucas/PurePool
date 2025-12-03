@@ -37,7 +37,8 @@ public:
 
     glm::mat4 GetViewMatrix() const;
     glm::mat4 GetProjectionMatrix(float aspect) const;
-    glm::vec4 GetPosition() const;
+    glm::vec4 GetPosition() const{ return glm::vec4(opts.POSITION, 1.0f); }
+    glm::vec2 GetNearFarPlanes() const { return glm::vec2(opts.NEAR_PLANE, opts.FAR_PLANE); }
 
     // process input
     // -------------

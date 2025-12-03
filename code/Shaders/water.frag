@@ -11,35 +11,47 @@ in vec3 vNormal;
 
 out vec4 FragColor;
 
+// Textures
 uniform sampler2D reflectionTex;
 uniform sampler2D refractionTex;
 uniform sampler2D refractionDepthTex;
-
+// Distortion maps
 uniform sampler2D dudvMap;
 uniform sampler2D normalMap;
-
+// Time and wave parameters
 uniform float time;
 uniform float dudvOffset;
 uniform float waveStrength;
 
-uniform float fresnelBias;
-uniform float fresnelScale;
+// Water parameters
 uniform float fresnelPower;
+uniform float deepBoost;
+uniform float eta;                // 水面折射率
+uniform vec3 absorptionCoeff;     //Beer-Lambert 吸收系数
+uniform float inScatteringColor;  //水体自身散射颜色
 
-uniform vec3 shallowColor;
-uniform vec3 deepColor;
-
+// Camera matrices and position
 uniform mat4 view;
 uniform mat4 projection;
 uniform vec4 cameraPos;
+uniform vec2 nearFarPlanes;
+
+float LinearizeDepth(float depth, vec2 nearFar)
+{
+    float z = depth * 2.0 - 1.0;  // Back to NDC
+    return (2.0 * nearFar.x * nearFar.y) / (nearFar.y + nearFar.x - z * (nearFar.y - nearFar.x));
+}
 
 void main()
 {
-    // Build TBN
+    //* Build TBN VI
+    // ------------------------------
     vec3 T = normalize(vTangent);
     vec3 B = normalize(vBitangent);
     vec3 Ngeo = normalize(vNormal);
     mat3 TBN = mat3(T, B, Ngeo);
+    vec3 V = normalize(cameraPos.xyz - WorldPos);
+    vec3 I = -V;
 
     // Sample normal map (micro-surface detail, model-space UV)
     vec3 nSample = texture(normalMap, TexCoords * 8.0).xyz;  // 8× tiling for fine waves
@@ -54,29 +66,24 @@ void main()
     vec2 ndcReal = clipSpacePosReal.xy / clipSpacePosReal.w;
     vec2 uvReal = ndcReal * 0.5 + 0.5;
     // Hybrid DUDV：两层屏幕空间扰动（室内水池）
-    vec2 dudvSample1 = texture(
-        dudvMap,
-        uvReal + vec2(time * 0.05, time * 0.03)
-    ).rg;
-
-    vec2 dudvSample2 = texture(
-        dudvMap,
-        uvReal * 1.35 - vec2(time * 0.02, -time * 0.04)
-    ).rg;
-
+    vec2 dudvSample1 = texture(dudvMap, uvReal + vec2(time * 0.05, time * 0.03)).rg;
+    vec2 dudvSample2 = texture(dudvMap, uvReal * 1.35 - vec2(time * 0.02, -time * 0.04)).rg;
     vec2 dudv = (dudvSample1 + dudvSample2) * 0.5;
     dudv = dudv * 2.0 - 1.0;
     dudv *= waveStrength;
+    // 用物理折射方向调节折射扰动强度
+    vec3 refractedDir = refract(I, N, 1.0 / eta);
+    float bendFactor = clamp(length(refractedDir.xy / max(1e-3, refractedDir.z)), 0.0, 1.5);
+    vec2 uvRealDistorted = clamp(uvReal + dudv * bendFactor, 0.001, 0.999);
 
-    vec2 uvRealDistorted = clamp(uvReal + dudv, 0.001, 0.999);
-
-    //* Fresnel计算
+    //* Fresnel计算(基于 η 的 Schlick 近似)
     // ------------------------------
     // Improved Fresnel: angle between normal and view vector
-    vec3 V = normalize(cameraPos.xyz - WorldPos);
+
     float cosTheta = clamp(dot(N, V), 0.0, 1.0);
-    float fresnelFactor =
-        fresnelBias + fresnelScale * pow(1.0 - cosTheta, fresnelPower);
+    // 物理基底反射率 F0 = ((eta - 1)/(eta + 1))^2
+    float F0 = pow((eta - 1.0) / (eta + 1.0), 2.0);
+    float fresnelFactor = F0 + (1.0 - F0) * pow(1.0 - cosTheta, fresnelPower);
     fresnelFactor = clamp(fresnelFactor, 0.0, 1.0);
 
     //* 从FBO采样反射和折射纹理
@@ -88,11 +95,18 @@ void main()
     //* 水深计算与颜色混合
     // ------------------------------
     float depthValue = texture(refractionDepthTex, uvRealDistorted).r;
-    //TODO 这里 waterDepth 简单写成 (1 - depthValue)，实际可以用线性化深度 + 水面位置重构真实距离
-    float waterDepth = 1.0 - depthValue;
-    vec3 depthColor = mix(shallowColor, deepColor, waterDepth);
-    // 最终折射颜色混合水深颜色,权重 0.4 为手动调节
-    vec3 finalRefraction = mix(refractionColor, depthColor, 0.4);
+    float sceneDepthVS =
+        LinearizeDepth(depthValue, nearFarPlanes);  //水下场景深度（视空间线性深度）
+    vec4 viewPosWater = view * vec4(WorldPos, 1.0);
+    float waterDepthVS = -viewPosWater.z;  //水面深度（视空间线性深度,相机看向 -Z 方向）
+
+    float thickness = sceneDepthVS - waterDepthVS;  //水体厚度（视空间线性深度）
+    thickness = max(thickness, 0.0);
+
+    // Beer-Lambert：按通道计算透射率 T(d) = exp(-σ * d)
+    vec3 transmittance = exp(-absorptionCoeff * thickness * deepBoost);
+    vec3 finalRefraction =
+        refractionColor * transmittance + inScatteringColor * (1.0 - transmittance);
 
     //* Fresnel混合反射和折射颜色
     // ------------------------------
