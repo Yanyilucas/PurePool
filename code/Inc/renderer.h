@@ -3,8 +3,9 @@
 #include<memory>
 #include"camera.h"
 #include"model.h"
-#include"irenderable.h"
 #include"framebuffer.h"
+#include"skybox.h"
+#include "water_surface.h"
 
 
 class Renderer {
@@ -22,10 +23,11 @@ public:
 private:
     std::unique_ptr<Camera> camera;
     std::shared_ptr<Model> model;
-    
-    
+
+
     std::vector<std::shared_ptr<IRenderable>> renderModules;
-    std::vector<std::shared_ptr<IRenderable>> transparentModules;
+    std::shared_ptr<Skybox> skybox;
+    std::shared_ptr<WaterSurface> waterSurface;
 
     ReflectionFBO reflectionFBO_;
     RefractionFBO refractionFBO_;
