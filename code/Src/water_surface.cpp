@@ -105,7 +105,7 @@ void WaterSurface::ComputeClipPlanes()
     // 获取世界空间的模型矩阵
     glm::mat4 worldM = ComputeModelMatrix() * node.localTransform;
     // 累计所有顶点的 y 值
-    double sumY = 0.0;
+    float sumY = 0.0f;
     for (const auto& v : mesh->GetVertices())
     {
         glm::vec3 wp = glm::vec3(worldM * glm::vec4(v.Position, 1.0f));
@@ -113,12 +113,8 @@ void WaterSurface::ComputeClipPlanes()
     }
 
     waterHeight_ = sumY / mesh->GetVertices().size();
-
     // clip-plane for reflection (保留水面上方)
     reflectionClipPlane_ = glm::vec4(0, 1, 0, -waterHeight_);
-
     // clip-plane for refraction (保留水面下方)
     refractionClipPlane_ = glm::vec4(0, -1, 0, waterHeight_);
-
-    std::cout << "[WaterSurface] Detected water plane height = " << waterHeight_ << std::endl;
 }

@@ -4,8 +4,7 @@
 
 in vec3 WorldPos;
 in vec3 Normal;
-in vec2 TexCoord;
-in vec4 clipSpacePos;
+in vec4 clipSpacePosReal;
 out vec4 FragColor;
 
 uniform sampler2D reflectionTex;
@@ -37,16 +36,13 @@ void main()
 
     //* 采样DUDV贴图获取扰动
     // ------------------------------
-    vec2 ndc = clipSpacePos.xy / clipSpacePos.w;  // -1~1
-    vec2 screenUV = ndc * 0.5 + 0.5;
-    vec2 dudv = texture(dudvMap, vec2(screenUV.x + dudvOffset, screenUV.y)).rg;
+    // 真实相机 NDC
+    vec2 ndcReal = clipSpacePosReal.xy / clipSpacePosReal.w;
+    vec2 uvReal = ndcReal * 0.5 + 0.5;
+    vec2 dudv = texture(dudvMap, vec2(uvReal.x + dudvOffset, uvReal.y)).rg;
     dudv = dudv * 2.0 - 1.0;
     dudv *= waveStrength;
-
-    // 扰动后的纹理坐标
-
-    vec2 distortedCoords = screenUV + dudv;
-    distortedCoords = clamp(distortedCoords, 0.001, 0.999);
+    vec2 uvRealDistorted = clamp(uvReal + dudv, 0.001, 0.999);
 
     //* Fresnel计算
     // ------------------------------
@@ -59,12 +55,13 @@ void main()
 
     //* 从FBO采样反射和折射纹理
     // ------------------------------
-    vec3 reflectionColor = texture(reflectionTex, distortedCoords).rgb;
-    vec3 refractionColor = texture(refractionTex, distortedCoords).rgb;
+    vec3 reflectionColor =
+        texture(reflectionTex, vec2(uvRealDistorted.x, 1.0 - uvRealDistorted.y)).rgb;
+    vec3 refractionColor = texture(refractionTex, uvRealDistorted).rgb;
 
     //* 水深计算与颜色混合
     // ------------------------------
-    float depthValue = texture(refractionDepthTex, distortedCoords).r;
+    float depthValue = texture(refractionDepthTex, uvRealDistorted).r;
     //TODO 这里 waterDepth 简单写成 (1 - depthValue)，实际可以用线性化深度 + 水面位置重构真实距离
     float waterDepth = 1.0 - depthValue;
     vec3 depthColor = mix(shallowColor, deepColor, waterDepth);

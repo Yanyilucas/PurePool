@@ -19,8 +19,7 @@ uniform vec4 clipPlane;
 // 输出到frag着色器的插值
 out vec3 WorldPos;
 out vec3 Normal;
-out vec2 TexCoord;
-out vec4 clipSpacePos;
+out vec4 clipSpacePosReal;
 
 void main()
 {
@@ -30,13 +29,14 @@ void main()
 
     // 法线变换
     Normal = mat3(transpose(inverse(model))) * aNormal;
-    TexCoord = aTexCoord;
 
     // 齐次世界坐标系代入平面方程进行裁剪
     // gl_ClipDistance[0] < 0 时裁剪该顶点
     gl_ClipDistance[0] = dot(vec4(WorldPos, 1.0), clipPlane);
 
     // 最终顶点位置
-    clipSpacePos = projection * view * world;
-    gl_Position = clipSpacePos;
+    // ⚠️ 分别计算真实相机与反射相机的 clip space 位置
+    clipSpacePosReal = projection * view * world;
+    // 最终使用真实相机的视角绘制水面几何
+    gl_Position = clipSpacePosReal;
 }

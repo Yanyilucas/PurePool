@@ -1,9 +1,6 @@
 #include "framebuffer.h"
 #include <iostream>
 
-Framebuffer::Framebuffer(int width, int height) {
-    Init(width, height);
-}
 
 Framebuffer::~Framebuffer() {
     Destroy();
@@ -117,3 +114,4 @@ void Framebuffer::Destroy() {
         fbo_ = 0;
     }
 }
+

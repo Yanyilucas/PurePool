@@ -5,8 +5,7 @@
 class Framebuffer {
 public:
     Framebuffer() = default;
-    Framebuffer(int width, int height);
-    virtual ~Framebuffer();
+    ~Framebuffer();
 
     // 禁止拷贝，允许移动（避免重复释放）
     Framebuffer(const Framebuffer&) = delete;
@@ -15,8 +14,8 @@ public:
     Framebuffer& operator=(Framebuffer&& other) noexcept;
 
     // 初始化 / 重新创建
-    virtual void Init(int width, int height);
-    virtual void Resize(int width, int height);
+    void Init(int width, int height);
+    void Resize(int width, int height);
 
     // 绑定到当前渲染目标
     void Bind();
@@ -39,27 +38,4 @@ protected:
     GLuint depthTex_ = 0;
     int width_ = 0;
     int height_ = 0;
-};
-
-
-class ReflectionFBO : public Framebuffer {
-public:
-    ReflectionFBO() = default;
-    ReflectionFBO(int width, int height)
-        : Framebuffer(width, height) {}
-
-    // 如果将来你希望反射的FBO格式与折射不同
-    // 可以在这里重写 CreateAttachments():
-    // virtual void CreateAttachments() override;
-};
-
-
-class RefractionFBO : public Framebuffer {
-public:
-    RefractionFBO() = default;
-    RefractionFBO(int width, int height)
-        : Framebuffer(width, height) {}
-
-    // 同样，如果将来对于折射你想要不同的附件格式
-    // 可以重写 CreateAttachments()
 };

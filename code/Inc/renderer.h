@@ -20,6 +20,8 @@ public:
 
     int SCR_WIDTH;
     int SCR_HEIGHT;
+    int FB_WIDTH;
+    int FB_HEIGHT;
 private:
     std::unique_ptr<Camera> camera;
     std::shared_ptr<Model> model;
@@ -29,6 +31,6 @@ private:
     std::shared_ptr<Skybox> skybox;
     std::shared_ptr<WaterSurface> waterSurface;
 
-    ReflectionFBO reflectionFBO_;
-    RefractionFBO refractionFBO_;
+    Framebuffer reflectionFBO_;
+    Framebuffer refractionFBO_;
 };

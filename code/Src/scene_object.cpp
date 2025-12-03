@@ -53,7 +53,6 @@ void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::
 
 void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
     const ModelNode& node = model->GetModelNodes()[nodeIndex];
-    auto& nodes = model->GetModelNodes();
     glm::mat4 globalXform = parentTransform * node.localTransform;
     //渲染该节点的 Mesh（如果有的话）
     if (node.meshIndex >= 0) {
