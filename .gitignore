@@ -4,6 +4,8 @@ resources/*
 !resources/skybox/**
 !resources/blender/
 !resources/blender/**
+!resources/water/
+!resources/water/**
 
 # C++ GitIgnore
 .vscode/*

@@ -5,7 +5,7 @@ Renderer::Renderer(int width, int height)
     :SCR_WIDTH(width), SCR_HEIGHT(height), FB_WIDTH(width), FB_HEIGHT(height),
     reflectionFBO_(),
     refractionFBO_() {
-    model = std::make_shared<Model>("../resources/blender/pools_final.glb");
+    model = std::make_shared<Model>("../resources/blender/pools.glb");
     model->GetModelCamInfos();
     camera = std::make_unique<Camera>(model->GetModelCamInfos());
 
