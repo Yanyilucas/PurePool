@@ -1,10 +1,14 @@
-
-
 #version 410 core
 
 in vec3 WorldPos;
 in vec3 Normal;
 in vec4 clipSpacePosReal;
+
+in vec2 TexCoords;
+in vec3 vTangent;
+in vec3 vBitangent;
+in vec3 vNormal;
+
 out vec4 FragColor;
 
 uniform sampler2D reflectionTex;
@@ -31,26 +35,48 @@ uniform vec4 cameraPos;
 
 void main()
 {
-    // 法线方向(世界空间)
-    vec3 N = normalize(Normal);
+    // Build TBN
+    vec3 T = normalize(vTangent);
+    vec3 B = normalize(vBitangent);
+    vec3 Ngeo = normalize(vNormal);
+    mat3 TBN = mat3(T, B, Ngeo);
+
+    // Sample normal map (micro-surface detail, model-space UV)
+    vec3 nSample = texture(normalMap, TexCoords * 8.0).xyz;  // 8× tiling for fine waves
+    nSample = nSample * 2.0 - 1.0;
+
+    // Final shading normal
+    vec3 N = normalize(TBN * nSample);
 
     //* 采样DUDV贴图获取扰动
     // ------------------------------
     // 真实相机 NDC
     vec2 ndcReal = clipSpacePosReal.xy / clipSpacePosReal.w;
     vec2 uvReal = ndcReal * 0.5 + 0.5;
-    vec2 dudv = texture(dudvMap, vec2(uvReal.x + dudvOffset, uvReal.y)).rg;
+    // Hybrid DUDV：两层屏幕空间扰动（室内水池）
+    vec2 dudvSample1 = texture(
+        dudvMap,
+        uvReal + vec2(time * 0.05, time * 0.03)
+    ).rg;
+
+    vec2 dudvSample2 = texture(
+        dudvMap,
+        uvReal * 1.35 - vec2(time * 0.02, -time * 0.04)
+    ).rg;
+
+    vec2 dudv = (dudvSample1 + dudvSample2) * 0.5;
     dudv = dudv * 2.0 - 1.0;
     dudv *= waveStrength;
+
     vec2 uvRealDistorted = clamp(uvReal + dudv, 0.001, 0.999);
 
     //* Fresnel计算
     // ------------------------------
-    // 入射方向=从相机指向片元
-    vec3 I = normalize(WorldPos - cameraPos.xyz);
-    // Fresnel: 基于视角和法线夹角调整反射权重
+    // Improved Fresnel: angle between normal and view vector
+    vec3 V = normalize(cameraPos.xyz - WorldPos);
+    float cosTheta = clamp(dot(N, V), 0.0, 1.0);
     float fresnelFactor =
-        fresnelBias + fresnelScale * pow(1.0 - max(dot(N, -I), 0.0), fresnelPower);
+        fresnelBias + fresnelScale * pow(1.0 - cosTheta, fresnelPower);
     fresnelFactor = clamp(fresnelFactor, 0.0, 1.0);
 
     //* 从FBO采样反射和折射纹理

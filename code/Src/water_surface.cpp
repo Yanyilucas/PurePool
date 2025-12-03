@@ -22,12 +22,9 @@ void WaterSurface::Init() {
 }
 
 void WaterSurface::Update(float dt) {
-    // 时间推进 (用于波纹/扰动等)
+    // 仅推进时间。dudvOffset 不在池水模式中使用。
     time_ += dt;
-
-    // dudv offset 用于滚动水面
-    dudvOffset_ += waveSpeed_ * dt;
-    if (dudvOffset_ > 1.0f) dudvOffset_ -= 1.0f; // 保持在 [0,1] 之间
+    dudvOffset_ = 0.0f;
 }
 
 void WaterSurface::Render(const Camera& camera, float aspect)
@@ -77,7 +74,7 @@ void WaterSurface::Render(const Camera& camera, float aspect)
     dudvMap_.Bind(3);
     shader->setInt("dudvMap", 3);
 
-    // 4: normal map
+    // 4: normal map (tangent‑space)
     normalMap_.Bind(4);
     shader->setInt("normalMap", 4);
 

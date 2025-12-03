@@ -1,11 +1,11 @@
-
-
 #version 410 core
 
 // 顶点属性: 位置, 法线, UV坐标
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aTexCoord;
+layout(location = 3) in vec3 aTangent;
+layout(location = 4) in vec3 aBitangent;
 
 // MVP变换矩阵
 uniform mat4 model;
@@ -20,6 +20,11 @@ uniform vec4 clipPlane;
 out vec3 WorldPos;
 out vec3 Normal;
 out vec4 clipSpacePosReal;
+out vec2 TexCoords;
+
+out vec3 vTangent;
+out vec3 vBitangent;
+out vec3 vNormal;
 
 void main()
 {
@@ -33,6 +38,14 @@ void main()
     // 齐次世界坐标系代入平面方程进行裁剪
     // gl_ClipDistance[0] < 0 时裁剪该顶点
     gl_ClipDistance[0] = dot(vec4(WorldPos, 1.0), clipPlane);
+
+    TexCoords = aTexCoord;
+
+    // Build world‑space TBN
+    mat3 normalMatrix = mat3(transpose(inverse(model)));
+    vNormal = normalize(normalMatrix * aNormal);
+    vTangent = normalize(normalMatrix * aTangent);
+    vBitangent = normalize(normalMatrix * aBitangent);
 
     // 最终顶点位置
     // ⚠️ 分别计算真实相机与反射相机的 clip space 位置
