@@ -16,6 +16,9 @@ public:
     void SetRefractionTexture(unsigned int tex) { refractionTex_ = tex; }
     void SetRefractionDepthTexture(unsigned int tex) { refractionDepthTex_ = tex; }
 
+    const float GetWaterHeight() const { return waterHeight_; }
+    const glm::vec4& GetReflectionClipPlane() const { return reflectionClipPlane_; }
+    const glm::vec4& GetRefractionClipPlane() const { return refractionClipPlane_; }
 private:
     // shader
     std::unique_ptr<Shader> shader;
@@ -28,6 +31,12 @@ private:
     GLuint reflectionTex_ = 0;
     GLuint refractionTex_ = 0;
     GLuint refractionDepthTex_ = 0;
+
+    // clip planes
+    float waterHeight_ = 0.0f;     // 世界空间的高度
+    glm::vec4 reflectionClipPlane_; // y > waterHeight
+    glm::vec4 refractionClipPlane_; // y < waterHeight
+    void ComputeClipPlanes();
 
     // 动态扰动参数
     float time_ = 0.0f;

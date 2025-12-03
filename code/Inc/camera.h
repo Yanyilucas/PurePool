@@ -45,6 +45,9 @@ public:
     void ProcessMouseMovement(float xoffset, float yoffset);
     void ProcessMouseScroll(float yoffset);
 
+    // create a reflected camera across water plane at given height
+    Camera MakeReflectedCamera(float waterHeight) const;
+
 
 private:
     // Camera/View space

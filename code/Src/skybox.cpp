@@ -100,6 +100,24 @@ void Skybox::Render(const Camera& camera, float aspect)
     glDepthFunc(GL_LESS);
 }
 
+void Skybox::RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane)
+{
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
+    glDepthFunc(GL_LEQUAL); // Skybox depth trick
+    shader->use();
+    shader->setMat4("view", glm::mat4(glm::mat3(view))); // remove translation from the view matrix
+    shader->setMat4("projection", projection);
+    shader->setVec4("clipPlane", clipPlane);
+    glBindVertexArray(skyboxVAO);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
+
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+    glBindVertexArray(0);
+    glDepthFunc(GL_LESS);
+}
+
 unsigned int Skybox::loadCubemap(std::vector<std::string> faces)
 {
     unsigned int textureID;

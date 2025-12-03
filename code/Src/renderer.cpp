@@ -1,6 +1,6 @@
 #include "renderer.h"
 #include "utils.h"
-
+#include <GLFW/glfw3.h>
 Renderer::Renderer(int width, int height)
     :SCR_WIDTH(width), SCR_HEIGHT(height),
     reflectionFBO_(width, height),
@@ -39,7 +39,6 @@ void Renderer::Init() {
     // Water Surface
     if (waterSurface) {
         waterSurface->Init();
-
         waterSurface->SetReflectionTexture(reflectionFBO_.GetColorTexture());
         waterSurface->SetRefractionTexture(refractionFBO_.GetColorTexture());
         waterSurface->SetRefractionDepthTexture(refractionFBO_.GetDepthTexture());
@@ -56,21 +55,55 @@ void Renderer::Update(float dt) {
 }
 
 void Renderer::Render() {
+    int fbW, fbH;
+    glfwGetFramebufferSize(glfwGetCurrentContext(), &fbW, &fbH);
+    float aspect = static_cast<float>(fbW) / static_cast<float>(fbH);
+    // --------- Reflection Pass ---------
     glEnable(GL_CLIP_DISTANCE0);
-    float aspect = static_cast<float>(SCR_WIDTH) / SCR_HEIGHT;
+    reflectionFBO_.Bind();
+    glViewport(0, 0, fbW, fbH);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    // TODO sigle-pass pipeline -> multi-pass pipeline
-    if (skybox) {
-        skybox->Render(*camera, aspect);
+    Camera reflectedCam = camera->MakeReflectedCamera(waterSurface->GetWaterHeight());
+    glm::vec4 clipUp = waterSurface->GetReflectionClipPlane();
+
+    // Skybox
+    skybox->RenderWithClip(reflectedCam, aspect, clipUp);
+
+    // All SceneObjects (except water)
+    for (auto& obj : renderModules) {
+        obj->RenderWithClip(reflectedCam, aspect, clipUp);
     }
 
-    for (auto& module : renderModules) {
-        module->Render(*camera, aspect);
+    // --------- Refraction Pass ---------
+    refractionFBO_.Bind();
+    glViewport(0, 0, fbW, fbH);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glm::vec4 clipDown = waterSurface->GetRefractionClipPlane();
+
+    skybox->RenderWithClip(*camera, aspect, clipDown);
+
+    for (auto& obj : renderModules) {
+        obj->RenderWithClip(*camera, aspect, clipDown);
     }
 
-    if (waterSurface) {
-        waterSurface->Render(*camera, aspect);
+    GLint viewport[4];
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    // --------- Final Scene Pass ---------
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, fbW, fbH);
+    glDisable(GL_CLIP_DISTANCE0);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    skybox->Render(*camera, aspect);
+
+    for (auto& obj : renderModules) {
+        obj->Render(*camera, aspect);
     }
+
+    // 最后渲染水面（透明）
+    waterSurface->Render(*camera, aspect);
+
 }
 
 Camera& Renderer::GetCamera() const {

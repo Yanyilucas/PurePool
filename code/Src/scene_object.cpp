@@ -35,6 +35,22 @@ void SceneObject::Render(const Camera& camera, float aspect)
     RenderNode(rootNodeIndex, instanceM);
 }
 
+void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane)
+{
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
+
+    shader->use();
+    shader->setMat4("view", view);
+    shader->setMat4("projection", projection);
+    shader->setVec4("clipPlane", clipPlane);
+    shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
+    shader->setVec3("lightColor", glm::vec3(1.0f));
+    glm::mat4 instanceM = ComputeModelMatrix();
+
+    RenderNode(rootNodeIndex, instanceM);
+}
+
 void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
     const ModelNode& node = model->GetModelNodes()[nodeIndex];
     auto& nodes = model->GetModelNodes();

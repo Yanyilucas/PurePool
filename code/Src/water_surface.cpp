@@ -4,6 +4,7 @@
 
 WaterSurface::WaterSurface(const Model* model, int nodeIndex)
     : SceneObject(model, nodeIndex) {
+
 }
 
 void WaterSurface::Init() {
@@ -12,11 +13,12 @@ void WaterSurface::Init() {
         "../code/Shaders/water.frag"
     );
 
-
     if (!dudvMap_.LoadFromFile("../resources/water/water_dudv.png", false))
         std::cerr << "[WaterSurface] failed to load dudv map." << std::endl;
     if (!normalMap_.LoadFromFile("../resources/water/water_normal.png", false))
         std::cerr << "[WaterSurface] failed to load normal map." << std::endl;
+
+    ComputeClipPlanes();
 }
 
 void WaterSurface::Update(float dt) {
@@ -87,4 +89,36 @@ void WaterSurface::Render(const Camera& camera, float aspect)
         const auto& mesh = model->GetMeshes()[node.meshIndex];
         mesh->Draw();   // 不要材质
     }
+}
+
+void WaterSurface::ComputeClipPlanes()
+{
+    const auto& node = model->GetModelNodes()[rootNodeIndex];
+    int meshIndex = node.meshIndex;
+    if (meshIndex < 0)
+    {
+        std::cerr << "[WaterSurface] Error: node has no mesh.\n";
+        return;
+    }
+    // 获取 Mesh
+    const auto& mesh = model->GetMeshes()[meshIndex];
+    // 获取世界空间的模型矩阵
+    glm::mat4 worldM = ComputeModelMatrix() * node.localTransform;
+    // 累计所有顶点的 y 值
+    double sumY = 0.0;
+    for (const auto& v : mesh->GetVertices())
+    {
+        glm::vec3 wp = glm::vec3(worldM * glm::vec4(v.Position, 1.0f));
+        sumY += wp.y;
+    }
+
+    waterHeight_ = sumY / mesh->GetVertices().size();
+
+    // clip-plane for reflection (保留水面上方)
+    reflectionClipPlane_ = glm::vec4(0, 1, 0, -waterHeight_);
+
+    // clip-plane for refraction (保留水面下方)
+    refractionClipPlane_ = glm::vec4(0, -1, 0, waterHeight_);
+
+    std::cout << "[WaterSurface] Detected water plane height = " << waterHeight_ << std::endl;
 }

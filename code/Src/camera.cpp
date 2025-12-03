@@ -73,3 +73,12 @@ void Camera::ProcessMouseScroll(float yoffset) {
     if (opts.FOV < opts.MIN_FOV) opts.FOV = opts.MIN_FOV;
     if (opts.FOV > opts.MAX_FOV) opts.FOV = opts.MAX_FOV;
 }
+
+Camera Camera::MakeReflectedCamera(float waterHeight) const
+{
+    Camera reflected = *this; // 复制当前相机全部状态
+    reflected.opts.POSITION.y = 2.0f * waterHeight - this->opts.POSITION.y;
+    reflected.opts.PITCH = -this->opts.PITCH;
+    reflected.UpdateCameraVectors();
+    return reflected;
+}

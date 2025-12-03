@@ -34,6 +34,7 @@ public:
     void Init() override;
     void Update(float dt) override;
     void Render(const Camera& camera, float aspect) override;
+    void RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane) override;
 
     // ===== 变换接口 =====
     void SetPosition(const glm::vec3& p);
