@@ -1,4 +1,5 @@
 #include "scene_object.h"
+#include <iostream>
 
 
 SceneObject::SceneObject(const Model* model, int rootNodeIndex)
@@ -28,6 +29,15 @@ void SceneObject::Render(const glm::mat4& view, const glm::mat4& projection)
     shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
     shader->setVec3("lightColor", glm::vec3(1.0f));
 
+    // 从视图矩阵中正确提取相机位置并传递给着色器
+    // 视图矩阵的逆矩阵的第四列包含相机的世界坐标
+    glm::mat4 viewInverse = glm::inverse(view);
+    glm::vec3 cameraPosition = glm::vec3(viewInverse[3][0], viewInverse[3][1], viewInverse[3][2]);
+    shader->setVec3("u_CameraPosition", cameraPosition);
+
+    // 添加切线向量处理
+    // 这里不需要额外的处理，因为切线向量已经在顶点着色器中通过模型变换矩阵正确传递
+
     glm::mat4 instanceM = ComputeModelMatrix();
 
     RenderNode(rootNodeIndex, instanceM);
@@ -41,6 +51,10 @@ void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
     if (node.meshIndex >= 0) {
         const auto& mesh = model->GetMeshes()[node.meshIndex];
         const PBRMaterial& material = model->GetMaterials()[mesh->GetMaterialIndex()];
+
+        // 添加调试输出
+        // std::cout << "Rendering mesh at node " << nodeIndex << " with material index " << mesh->GetMaterialIndex() << std::endl;
+
         shader->setMat4("model", globalXform);
         shader->SetMaterial(material, *model);
         mesh->Draw();
