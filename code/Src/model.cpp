@@ -394,62 +394,62 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         materials.push_back(mat);
     }
 
-    // // 添加材质信息输出用于调试
-    // std::cout << "Loaded " << materials.size() << " materials:" << std::endl;
-    // for (size_t i = 0; i < materials.size(); ++i) {
-    //     const PBRMaterial& mat = materials[i];
-    //     std::cout << "  Material #" << i << ": " << mat.name << std::endl;
-    //     std::cout << "    Base Color: ("
-    //         << mat.baseColorFactor.r << ", "
-    //         << mat.baseColorFactor.g << ", "
-    //         << mat.baseColorFactor.b << ", "
-    //         << mat.baseColorFactor.a << ")" << std::endl;
-    //     std::cout << "    Metallic: " << mat.metallicFactor
-    //         << ", Roughness: " << mat.roughnessFactor << std::endl;
+    // 添加材质信息输出用于调试
+    std::cout << "Loaded " << materials.size() << " materials:" << std::endl;
+    for (size_t i = 0; i < materials.size(); ++i) {
+        const PBRMaterial& mat = materials[i];
+        std::cout << "  Material #" << i << ": " << mat.name << std::endl;
+        std::cout << "    Base Color: ("
+            << mat.baseColorFactor.r << ", "
+            << mat.baseColorFactor.g << ", "
+            << mat.baseColorFactor.b << ", "
+            << mat.baseColorFactor.a << ")" << std::endl;
+        std::cout << "    Metallic: " << mat.metallicFactor
+            << ", Roughness: " << mat.roughnessFactor << std::endl;
 
-    //     // 输出纹理信息
-    //     if (mat.baseColorTexture.hasTexture()) {
-    //         std::cout << "    Base Color Texture: index=" << mat.baseColorTexture.textureIndex
-    //             << ", texCoord=" << mat.baseColorTexture.texCoord;
-    //         if (mat.baseColorTexture.hasTransform) {
-    //             std::cout << ", transform(offset=(" << mat.baseColorTexture.offset.x << "," << mat.baseColorTexture.offset.y
-    //                 << "), scale=(" << mat.baseColorTexture.scale.x << "," << mat.baseColorTexture.scale.y
-    //                 << "), rotation=" << mat.baseColorTexture.rotation << ")";
-    //         }
-    //         std::cout << std::endl;
-    //     }
-    //     else {
-    //         std::cout << "    Base Color Texture: None" << std::endl;
-    //     }
+        // 输出纹理信息
+        if (mat.baseColorTexture.hasTexture()) {
+            std::cout << "    Base Color Texture: index=" << mat.baseColorTexture.textureIndex
+                << ", texCoord=" << mat.baseColorTexture.texCoord;
+            if (mat.baseColorTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.baseColorTexture.offset.x << "," << mat.baseColorTexture.offset.y
+                    << "), scale=(" << mat.baseColorTexture.scale.x << "," << mat.baseColorTexture.scale.y
+                    << "), rotation=" << mat.baseColorTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Base Color Texture: None" << std::endl;
+        }
 
-    //     if (mat.metallicRoughnessTexture.hasTexture()) {
-    //         std::cout << "    Metallic-Roughness Texture: index=" << mat.metallicRoughnessTexture.textureIndex
-    //             << ", texCoord=" << mat.metallicRoughnessTexture.texCoord;
-    //         if (mat.metallicRoughnessTexture.hasTransform) {
-    //             std::cout << ", transform(offset=(" << mat.metallicRoughnessTexture.offset.x << "," << mat.metallicRoughnessTexture.offset.y
-    //                 << "), scale=(" << mat.metallicRoughnessTexture.scale.x << "," << mat.metallicRoughnessTexture.scale.y
-    //                 << "), rotation=" << mat.metallicRoughnessTexture.rotation << ")";
-    //         }
-    //         std::cout << std::endl;
-    //     }
-    //     else {
-    //         std::cout << "    Metallic-Roughness Texture: None" << std::endl;
-    //     }
+        if (mat.metallicRoughnessTexture.hasTexture()) {
+            std::cout << "    Metallic-Roughness Texture: index=" << mat.metallicRoughnessTexture.textureIndex
+                << ", texCoord=" << mat.metallicRoughnessTexture.texCoord;
+            if (mat.metallicRoughnessTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.metallicRoughnessTexture.offset.x << "," << mat.metallicRoughnessTexture.offset.y
+                    << "), scale=(" << mat.metallicRoughnessTexture.scale.x << "," << mat.metallicRoughnessTexture.scale.y
+                    << "), rotation=" << mat.metallicRoughnessTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Metallic-Roughness Texture: None" << std::endl;
+        }
 
-    //     if (mat.normalTexture.hasTexture()) {
-    //         std::cout << "    Normal Texture: index=" << mat.normalTexture.textureIndex
-    //             << ", texCoord=" << mat.normalTexture.texCoord;
-    //         if (mat.normalTexture.hasTransform) {
-    //             std::cout << ", transform(offset=(" << mat.normalTexture.offset.x << "," << mat.normalTexture.offset.y
-    //                 << "), scale=(" << mat.normalTexture.scale.x << "," << mat.normalTexture.scale.y
-    //                 << "), rotation=" << mat.normalTexture.rotation << ")";
-    //         }
-    //         std::cout << std::endl;
-    //     }
-    //     else {
-    //         std::cout << "    Normal Texture: None" << std::endl;
-    //     }
-    // }
+        if (mat.normalTexture.hasTexture()) {
+            std::cout << "    Normal Texture: index=" << mat.normalTexture.textureIndex
+                << ", texCoord=" << mat.normalTexture.texCoord;
+            if (mat.normalTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.normalTexture.offset.x << "," << mat.normalTexture.offset.y
+                    << "), scale=(" << mat.normalTexture.scale.x << "," << mat.normalTexture.scale.y
+                    << "), rotation=" << mat.normalTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Normal Texture: None" << std::endl;
+        }
+    }
 }
 
 
@@ -476,18 +476,18 @@ void Model::LoadTextures(const tinygltf::Model& gltf) {
 
     // 添加纹理信息输出用于调试
     std::cout << "Loaded " << textures.size() << " textures:" << std::endl;
-    // for (size_t i = 0; i < gltf.textures.size(); i++) {
-    //     const tinygltf::Texture& tex = gltf.textures[i];
-    //     int src = tex.source;
-    //     if (src < 0 || src >= gltf.images.size()) {
-    //         std::cout << "  Texture #" << i << ": Invalid source image" << std::endl;
-    //         continue;
-    //     }
+    for (size_t i = 0; i < gltf.textures.size(); i++) {
+        const tinygltf::Texture& tex = gltf.textures[i];
+        int src = tex.source;
+        if (src < 0 || src >= gltf.images.size()) {
+            std::cout << "  Texture #" << i << ": Invalid source image" << std::endl;
+            continue;
+        }
 
-    //     const tinygltf::Image& img = gltf.images[src];
-    //     std::cout << "  Texture #" << i << ": " << img.width << "x" << img.height
-    //         << " pixels, " << img.component << " components" << std::endl;
-    // }
+        const tinygltf::Image& img = gltf.images[src];
+        std::cout << "  Texture #" << i << ": " << img.width << "x" << img.height
+            << " pixels, " << img.component << " components" << std::endl;
+    }
 }
 
 
