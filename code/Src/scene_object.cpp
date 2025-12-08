@@ -1,4 +1,5 @@
 #include "scene_object.h"
+#include "skybox.h"
 
 
 SceneObject::SceneObject(const Model* model, int rootNodeIndex)
@@ -31,7 +32,7 @@ void SceneObject::Render(const Camera& camera, float aspect)
     shader->setMat4("projection", projection);
     shader->setVec4("cameraPos", cameraPos);
     shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.0f, -1.0f, -0.5f)));
-    shader->setVec3("lightColor", glm::vec3(0.0f, 0.0f, 1.0f));
+    shader->setVec3("lightColor", glm::vec3(1.0f, 1.0f, 1.0f));
     glm::mat4 instanceM = ComputeModelMatrix();
 
     RenderNode(rootNodeIndex, instanceM);
@@ -62,6 +63,23 @@ void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
         const PBRMaterial& material = model->GetMaterials()[mesh->GetMaterialIndex()];
         shader->setMat4("model", globalXform);
         shader->SetMaterial(material, *model);
+        // Bind IBL maps from Skybox singleton if available
+        Skybox* sb = Skybox::Instance();
+        if (sb) {
+            glActiveTexture(GL_TEXTURE10);
+            glBindTexture(GL_TEXTURE_CUBE_MAP, sb->GetIrradianceMap());
+            shader->setInt("irradianceMap", 10);
+
+            glActiveTexture(GL_TEXTURE11);
+            glBindTexture(GL_TEXTURE_CUBE_MAP, sb->GetPrefilterMap());
+            shader->setInt("prefilterMap", 11);
+
+            glActiveTexture(GL_TEXTURE12);
+            glBindTexture(GL_TEXTURE_2D, sb->GetBRDFLUT());
+            shader->setInt("brdfLUT", 12);
+
+            shader->setInt("prefilterMaxMipLevels", 5);
+        }
         mesh->Draw();
     }
 

@@ -17,6 +17,12 @@ uniform vec4 baseColorFactor;
 uniform float metallicFactor;
 uniform float roughnessFactor;
 
+// IBL maps
+uniform samplerCube irradianceMap;
+uniform samplerCube prefilterMap;
+uniform sampler2D brdfLUT;
+uniform int prefilterMaxMipLevels;
+
 uniform sampler2D baseColorTex;
 uniform sampler2D metalRoughTex;
 uniform sampler2D normalTex;
@@ -196,10 +202,25 @@ void main()
     vec3 KD = (vec3(1.0) - KS) * (1.0 - metallic);  //剩余的能量为漫反射
     vec3 diffuse = KD * baseColor / 3.1415926;
 
-    float ambientStrength = 0.4;  // 增强环境光
-    vec3 ambient = ambientStrength * baseColor;
+    // ------ direct lighting (unchanged) ------
+    vec3 Lo_direct = (diffuse + specular) * lightColor * NdotL;
 
-    vec3 Lo = (diffuse + specular) * lightColor * NdotL + ambient;
+    // ------ Image Based Lighting (IBL) ------
+    // diffuse IBL (irradiance)
+    vec3 irradiance = texture(irradianceMap, worldNormal).rgb;
+    vec3 diffuseIBL = irradiance * baseColor;
+
+    // specular IBL
+    vec3 R = reflect(-V, worldNormal);
+    float NdotV_local = max(dot(worldNormal, V), 0.0);
+    float lod = roughness * float(max(prefilterMaxMipLevels - 1, 1));
+    vec3 prefilteredColor = textureLod(prefilterMap, R, lod).rgb;
+    vec2 brdf = texture(brdfLUT, vec2(NdotV_local, roughness)).rg;
+    vec3 specularIBL = prefilteredColor * (F * brdf.x + brdf.y);
+
+    vec3 ambientIBL = diffuseIBL * (1.0 - metallic) + specularIBL;
+
+    vec3 Lo = Lo_direct + ambientIBL;
 
     // 如果计算结果有问题，至少显示基础颜色
     if (any(isnan(Lo)) || any(isinf(Lo)))
