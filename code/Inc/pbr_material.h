@@ -13,6 +13,8 @@ struct PBRTextureInfo {
     float rotation = 0.0f;
 };
 
+enum class AlphaMode { OPAQUE, MASK, BLEND };
+
 struct PBRMaterial {
     std::string name;
 
@@ -29,5 +31,7 @@ struct PBRMaterial {
 
     glm::vec3 emissiveFactor = glm::vec3(0.0f);
 
+    AlphaMode alphaMode = AlphaMode::OPAQUE;
+    float alphaCutoff = 0.5f; // Alpha cutoff for MASK mode
     // 将来可扩展：KHR extension
 };

@@ -26,6 +26,8 @@ public:
 
     void Draw() const;
 
+    const std::vector<Vertex>& GetVertices() const { return vertices; }
+    const std::vector<unsigned int>& GetIndices() const { return indices; }
     int GetMaterialIndex() const { return materialIndex; }
 
 private:

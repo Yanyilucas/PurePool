@@ -33,7 +33,8 @@ public:
     // Render 函数负责实际的绘制调用,你需要调用 Shader 和 Mesh 的绘制方法,为此你应当了解着色器编程 GLSL 
     void Init() override;
     void Update(float dt) override;
-    void Render(const glm::mat4& view, const glm::mat4& projection) override;
+    void Render(const Camera& camera, float aspect) override;
+    void RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane) override;
 
     // ===== 变换接口 =====
     void SetPosition(const glm::vec3& p);
@@ -45,8 +46,7 @@ public:
     const glm::vec3& GetScale() const { return scale; }
     glm::mat4 GetModelMatrix() const;
 
-
-private:
+protected:
     // ===== 渲染资源 =====
     const Model* model;  ///< 所属模型资源
     int rootNodeIndex;   ///< 场景图中的根节点索引

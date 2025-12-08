@@ -9,8 +9,8 @@
 
 Model::Model(const std::string& path) :filePath(path) {
     Load();
-    // for (const auto& name : meshNames) {
-    //     std::cout << " Mesh: " << name << std::endl;
+    // for (PBRMaterial& mat : materials) {
+    //     std::cout << "Material: " << mat.name << " " << (int)mat.alphaMode << std::endl;
     // }
     return;
 }
@@ -364,12 +364,21 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         // metallic / roughness
         mat.metallicFactor = static_cast<float>(m.pbrMetallicRoughness.metallicFactor);
         mat.roughnessFactor = static_cast<float>(m.pbrMetallicRoughness.roughnessFactor);
+        // transparency: alphaMode + alphaCutoff
+        if (m.alphaMode == "BLEND") {
+            mat.alphaMode = AlphaMode::BLEND;
+        }
+        else if (m.alphaMode == "MASK") {
+            mat.alphaMode = AlphaMode::MASK;
+            mat.alphaCutoff = static_cast<float>(m.alphaCutoff); // default: 0.5
+        }
+        else {
+            mat.alphaMode = AlphaMode::OPAQUE;
+        }
 
         // 读取所有纹理：包含 KHR_texture_transform
-        ReadTextureInfo(m.pbrMetallicRoughness.baseColorTexture,
-            mat.baseColorTexture);
-        ReadTextureInfo(m.pbrMetallicRoughness.metallicRoughnessTexture,
-            mat.metallicRoughnessTexture);
+        ReadTextureInfo(m.pbrMetallicRoughness.baseColorTexture, mat.baseColorTexture);
+        ReadTextureInfo(m.pbrMetallicRoughness.metallicRoughnessTexture, mat.metallicRoughnessTexture);
         ReadTextureInfo(m.normalTexture, mat.normalTexture);
         ReadTextureInfo(m.occlusionTexture, mat.occlusionTexture);
         ReadTextureInfo(m.emissiveTexture, mat.emissiveTexture);

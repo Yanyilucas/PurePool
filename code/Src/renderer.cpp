@@ -1,44 +1,122 @@
 #include "renderer.h"
-#include"skybox.h"
-#include "scene_object.h"
-
-Renderer::Renderer(int width, int height) : SCR_WIDTH(width), SCR_HEIGHT(height) {
+#include "utils.h"
+#include <GLFW/glfw3.h>
+Renderer::Renderer(int width, int height)
+    :SCR_WIDTH(width), SCR_HEIGHT(height), FB_WIDTH(width), FB_HEIGHT(height),
+    reflectionFBO_(),
+    refractionFBO_() {
     model = std::make_shared<Model>("../resources/blender/pools.glb");
     model->GetModelCamInfos();
     camera = std::make_unique<Camera>(model->GetModelCamInfos());
 
     /*more render modules can be added here*/
-    renderModules.push_back(std::make_shared<Skybox>());
+    skybox = std::make_shared<Skybox>();
 
     for (int nodeIndex = 0; nodeIndex < model->GetModelNodes().size(); ++nodeIndex) {
         const ModelNode& node = model->GetModelNodes()[nodeIndex];
         if (node.meshIndex >= 0) { // 仅渲染包含 Mesh 的节点
-            renderModules.push_back(
-                std::make_shared<SceneObject>(model.get(), nodeIndex)
-            );
+            if (matchPrefixIgnoreCase(node.name, "water"))
+                waterSurface = std::make_shared<WaterSurface>(model.get(), nodeIndex);
+            else
+                renderModules.push_back(std::make_shared<SceneObject>(model.get(), nodeIndex));
         }
     }
 }
 
 void Renderer::Init() {
+    GLFWwindow* win = glfwGetCurrentContext();
+    glfwGetFramebufferSize(win, &FB_WIDTH, &FB_HEIGHT);
+
+    reflectionFBO_.Init(FB_WIDTH, FB_HEIGHT);
+    refractionFBO_.Init(FB_WIDTH, FB_HEIGHT);
+    // Skybox
+    if (skybox) {
+        skybox->Init();
+        renderModules.push_back(skybox);
+    }
+    // Static SceneObjects
     for (auto& module : renderModules) {
         module->Init();
     }
+    // Water Surface
+    if (waterSurface) {
+        waterSurface->Init();
+        waterSurface->SetReflectionTexture(reflectionFBO_.GetColorTexture());
+        waterSurface->SetRefractionTexture(refractionFBO_.GetColorTexture());
+        waterSurface->SetRefractionDepthTexture(refractionFBO_.GetDepthTexture());
+    }
     glEnable(GL_FRAMEBUFFER_SRGB);
+    glEnable(GL_BLEND); // enable transparency
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
 void Renderer::Update(float dt) {
-    for (auto& module : renderModules) {
-        module->Update(dt);
+    if (waterSurface) {
+        waterSurface->Update(dt);
     }
 }
 
 void Renderer::Render() {
-    glm::mat4 view = camera->GetViewMatrix();
-    glm::mat4 projection = camera->GetProjectionMatrix(static_cast<float>(SCR_WIDTH) / SCR_HEIGHT);
-    for (auto& module : renderModules) {
-        module->Render(view, projection);
+    GLFWwindow* win = glfwGetCurrentContext();
+    int fbW, fbH;
+    glfwGetFramebufferSize(win, &fbW, &fbH);
+    if (fbW != FB_WIDTH || fbH != FB_HEIGHT) {
+        FB_WIDTH = fbW;
+        FB_HEIGHT = fbH;
+        reflectionFBO_.Resize(FB_WIDTH, FB_HEIGHT);
+        refractionFBO_.Resize(FB_WIDTH, FB_HEIGHT);
+        if (waterSurface) {
+            waterSurface->SetReflectionTexture(reflectionFBO_.GetColorTexture());
+            waterSurface->SetRefractionTexture(refractionFBO_.GetColorTexture());
+            waterSurface->SetRefractionDepthTexture(refractionFBO_.GetDepthTexture());
+        }
     }
+    float aspect = static_cast<float>(FB_WIDTH) / static_cast<float>(FB_HEIGHT);
+    // --------- Reflection Pass ---------
+    glEnable(GL_CLIP_DISTANCE0);
+    reflectionFBO_.Bind();
+    glViewport(0, 0, reflectionFBO_.GetWidth(), reflectionFBO_.GetHeight());
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    Camera reflectedCam = camera->MakeReflectedCamera(waterSurface->GetWaterHeight());
+    glm::vec4 clipUp = waterSurface->GetReflectionClipPlane();
+
+    // Skybox
+    skybox->RenderWithClip(reflectedCam, aspect, clipUp);
+
+    // All SceneObjects (except water)
+    for (auto& obj : renderModules) {
+        obj->RenderWithClip(reflectedCam, aspect, clipUp);
+    }
+
+    // --------- Refraction Pass ---------
+    refractionFBO_.Bind();
+    glViewport(0, 0, refractionFBO_.GetWidth(), refractionFBO_.GetHeight());
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glm::vec4 clipDown = waterSurface->GetRefractionClipPlane();
+
+    skybox->RenderWithClip(*camera, aspect, clipDown);
+
+    for (auto& obj : renderModules) {
+        obj->RenderWithClip(*camera, aspect, clipDown);
+    }
+
+    GLint viewport[4];
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    // --------- Final Scene Pass ---------
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, FB_WIDTH, FB_HEIGHT);
+    glDisable(GL_CLIP_DISTANCE0);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    skybox->Render(*camera, aspect);
+
+    for (auto& obj : renderModules) {
+        obj->Render(*camera, aspect);
+    }
+
+    // 最后渲染水面（透明）
+    waterSurface->Render(*camera, aspect);
 }
 
 Camera& Renderer::GetCamera() const {

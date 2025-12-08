@@ -81,14 +81,34 @@ void Skybox::Update(float dt)
     // No update needed for static skybox
 }
 
-void Skybox::Render(const glm::mat4& view, const glm::mat4& projection)
+void Skybox::Render(const Camera& camera, float aspect)
 {
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
     glDepthFunc(GL_LEQUAL); // Skybox depth trick
     shader->use();
     // Set uniforms: view and projection matrices
     shader->setMat4("view", glm::mat4(glm::mat3(view))); // remove translation from the view matrix
     shader->setMat4("projection", projection);
 
+    glBindVertexArray(skyboxVAO);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
+
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+    glBindVertexArray(0);
+    glDepthFunc(GL_LESS);
+}
+
+void Skybox::RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane)
+{
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
+    glDepthFunc(GL_LEQUAL); // Skybox depth trick
+    shader->use();
+    shader->setMat4("view", glm::mat4(glm::mat3(view))); // remove translation from the view matrix
+    shader->setMat4("projection", projection);
+    shader->setVec4("clipPlane", clipPlane);
     glBindVertexArray(skyboxVAO);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);

@@ -37,12 +37,17 @@ public:
 
     glm::mat4 GetViewMatrix() const;
     glm::mat4 GetProjectionMatrix(float aspect) const;
+    glm::vec4 GetPosition() const{ return glm::vec4(opts.POSITION, 1.0f); }
+    glm::vec2 GetNearFarPlanes() const { return glm::vec2(opts.NEAR_PLANE, opts.FAR_PLANE); }
 
     // process input
     // -------------
     void ProcessKeyboard(Camera_Movement moveType, float deltaTime);
     void ProcessMouseMovement(float xoffset, float yoffset);
     void ProcessMouseScroll(float yoffset);
+
+    // create a reflected camera across water plane at given height
+    Camera MakeReflectedCamera(float waterHeight) const;
 
 
 private:

@@ -21,8 +21,9 @@ public:
         int components,
         bool srgb);
 
-    void Bind(int unit) const;
+    bool LoadFromFile(const std::string& filepath, bool srgb);
 
+    void Bind(int unit) const;
     GLuint GetID() const { return texID; }
     bool IsValid() const { return texID != 0; }
 

@@ -38,7 +38,6 @@ vec2 ApplyTexTransform(vec2 uv, int hasTransform, vec2 offset, vec2 scale, float
         return uv;
     }
 
-    // glTF 中 KHR_texture_transform 默认以 (0,0) 为中心旋转
     float s = sin(rotation);
     float c = cos(rotation);
     mat2 R = mat2(c, -s, s, c);
@@ -56,8 +55,11 @@ void main()
     vec3 N = normalize(vNormal);
     vec3 L = normalize(-lightDir);
 
+    //* baseColor(含纹理)
+    // ------------------------------
     vec3 baseColor = baseColorFactor.rgb;
-    // baseColor 纹理采样，应用 KHR_texture_transform
+
+    // 对 baseColor 的 UV 应用 KHR_texture_transform
     vec2 uvBase = ApplyTexTransform(
         vUV, baseColor_hasTransform, baseColor_offset, baseColor_scale, baseColor_rotation);
 
@@ -66,10 +68,12 @@ void main()
         baseColor *= texture(baseColorTex, uvBase).rgb;
     }
 
+    //* metallic & roughness
+    // ------------------------------
+    //TODO 这里只参与存储,没有真实BRDF计算
     float metallic = metallicFactor;
     float roughness = roughnessFactor;
 
-    // metallic-roughness 纹理采样，同样应用 transform
     vec2 uvMR = ApplyTexTransform(
         vUV, metalRough_hasTransform, metalRough_offset, metalRough_scale, metalRough_rotation);
 
@@ -80,9 +84,10 @@ void main()
         roughness *= mr.g;
     }
 
+    // Lambert 漫反射
     float NdotL = max(dot(N, L), 0.0);
-
     vec3 diffuse = baseColor * NdotL;
 
+    // TODO：未来你可以在这里接一个真正的 Cook-Torrance BRDF，把 metallic/roughness 用起来
     FragColor = vec4(diffuse, 1.0);
 }

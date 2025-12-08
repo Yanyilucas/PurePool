@@ -1,5 +1,4 @@
 #include "scene_object.h"
-#include <iostream>
 
 
 SceneObject::SceneObject(const Model* model, int rootNodeIndex)
@@ -21,23 +20,34 @@ void SceneObject::Update(float /*dt*/) {
     // 默认不做动画
 }
 
-void SceneObject::Render(const glm::mat4& view, const glm::mat4& projection)
+void SceneObject::Render(const Camera& camera, float aspect)
 {
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
+    glm::vec4 cameraPos = camera.GetPosition();
+
     shader->use();
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
+    shader->setVec4("cameraPos", cameraPos);
     shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
     shader->setVec3("lightColor", glm::vec3(1.0f));
+    glm::mat4 instanceM = ComputeModelMatrix();
 
-    // 从视图矩阵中正确提取相机位置并传递给着色器
-    // 视图矩阵的逆矩阵的第四列包含相机的世界坐标
-    glm::mat4 viewInverse = glm::inverse(view);
-    glm::vec3 cameraPosition = glm::vec3(viewInverse[3][0], viewInverse[3][1], viewInverse[3][2]);
-    shader->setVec3("u_CameraPosition", cameraPosition);
+    RenderNode(rootNodeIndex, instanceM);
+}
 
-    // 添加切线向量处理
-    // 这里不需要额外的处理，因为切线向量已经在顶点着色器中通过模型变换矩阵正确传递
+void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane)
+{
+    glm::mat4 view = camera.GetViewMatrix();
+    glm::mat4 projection = camera.GetProjectionMatrix(aspect);
 
+    shader->use();
+    shader->setMat4("view", view);
+    shader->setMat4("projection", projection);
+    shader->setVec4("clipPlane", clipPlane);
+    shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
+    shader->setVec3("lightColor", glm::vec3(1.0f));
     glm::mat4 instanceM = ComputeModelMatrix();
 
     RenderNode(rootNodeIndex, instanceM);
@@ -45,16 +55,11 @@ void SceneObject::Render(const glm::mat4& view, const glm::mat4& projection)
 
 void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
     const ModelNode& node = model->GetModelNodes()[nodeIndex];
-    auto& nodes = model->GetModelNodes();
     glm::mat4 globalXform = parentTransform * node.localTransform;
     //渲染该节点的 Mesh（如果有的话）
     if (node.meshIndex >= 0) {
         const auto& mesh = model->GetMeshes()[node.meshIndex];
         const PBRMaterial& material = model->GetMaterials()[mesh->GetMaterialIndex()];
-
-        // 添加调试输出
-        // std::cout << "Rendering mesh at node " << nodeIndex << " with material index " << mesh->GetMaterialIndex() << std::endl;
-
         shader->setMat4("model", globalXform);
         shader->SetMaterial(material, *model);
         mesh->Draw();

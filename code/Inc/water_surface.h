@@ -1,0 +1,53 @@
+#pragma once
+#include "scene_object.h"
+#include "texture2d.h"
+#include "shader.h"
+
+class WaterSurface : public SceneObject {
+public:
+    WaterSurface(const Model* model, int nodeIndex);
+
+    void Init() override;
+    void Update(float dt) override;
+    void Render(const Camera& camera, float aspect) override;
+
+    // Renderer 会通过这些接口塞进 FBO 纹理
+    void SetReflectionTexture(unsigned int tex) { reflectionTex_ = tex; }
+    void SetRefractionTexture(unsigned int tex) { refractionTex_ = tex; }
+    void SetRefractionDepthTexture(unsigned int tex) { refractionDepthTex_ = tex; }
+
+    const float GetWaterHeight() const { return waterHeight_; }
+    const glm::vec4& GetReflectionClipPlane() const { return reflectionClipPlane_; }
+    const glm::vec4& GetRefractionClipPlane() const { return refractionClipPlane_; }
+private:
+    // shader
+    std::unique_ptr<Shader> shader;
+
+    // 波纹扰动资源
+    Texture2D dudvMap_;
+    Texture2D normalMap_;
+
+    // 来自 renderer 的纹理（不是自己生成）
+    GLuint reflectionTex_ = 0;
+    GLuint refractionTex_ = 0;
+    GLuint refractionDepthTex_ = 0;
+
+    // clip planes
+    float waterHeight_ = 0.0f;     // 世界空间的高度
+    glm::vec4 reflectionClipPlane_; // y > waterHeight
+    glm::vec4 refractionClipPlane_; // y < waterHeight
+    void ComputeClipPlanes();
+
+    // 动态扰动参数
+    float time_ = 0.0f;
+    float dudvOffset_ = 0.0f;
+    float waveSpeed_ = 0.05f;
+    float waveStrength_ = 0.02f;
+
+    // 水体光学参数（可选扩展）
+    const float eta_ = 1.333f; // 水的折射率
+    const float fresnelPower_ = 4.0f; // Fresnel 指数
+    const glm::vec3 absorptionCoeff_ = glm::vec3(0.10f, 0.12f, 0.20f);
+    const glm::vec3 inScatteringColor_ = glm::vec3(0.05f, 0.15f, 0.60f);
+    const float deepBoost_ = 1.1f;
+};

@@ -1,5 +1,6 @@
 #include "texture2d.h"
 #include <iostream>
+#include <stb_image.h>
 
 Texture2D::Texture2D() {}
 
@@ -73,6 +74,22 @@ bool Texture2D::LoadFromMemory(
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
     return true;
+}
+
+bool Texture2D::LoadFromFile(const std::string& path, bool srgb) {
+    int width = 0;
+    int height = 0;
+    int components = 0;
+
+    stbi_uc* data = stbi_load(path.c_str(), &width, &height, &components, 0);
+    if (!data) {
+        std::cerr << "[Texture2D] Failed to load image from file: " << path << std::endl;
+        return false;
+    }
+
+    bool ok = LoadFromMemory(data, width, height, components, srgb);
+    stbi_image_free(data);
+    return ok;
 }
 
 void Texture2D::Bind(int unit) const {
