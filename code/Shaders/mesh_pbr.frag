@@ -10,8 +10,8 @@ in vec3 vBitangent;
 out vec4 FragColor;
 
 uniform vec3 lightDir;
-uniform vec3 cameraPos; // 相机位置
-uniform vec3 lightColor; // 光源颜色/强度
+uniform vec3 cameraPos;   // 相机位置
+uniform vec3 lightColor;  // 光源颜色/强度
 
 uniform vec4 baseColorFactor;
 uniform float metallicFactor;
@@ -70,10 +70,14 @@ vec2 ApplyTexTransform(vec2 uv, int hasTransform, vec2 offset, vec2 scale, float
 }
 
 // 根据纹理坐标集索引选择正确的纹理坐标
-vec2 GetTexCoord(int texCoordSet) {
-    if (texCoordSet == 0) {
+vec2 GetTexCoord(int texCoordSet)
+{
+    if (texCoordSet == 0)
+    {
         return vUV;
-    } else {
+    }
+    else
+    {
         return vUV2;
     }
 }
@@ -81,14 +85,14 @@ vec2 GetTexCoord(int texCoordSet) {
 // D - Trowbridge-Reitz GGX 法线分布函数
 float DistributionGGX(vec3 N, vec3 H, float roughness)
 {
-    float a = roughness*roughness;
-    float a2 = a*a;
+    float a = roughness * roughness;
+    float a2 = a * a;
     float NdotH = max(dot(N, H), 0.0);
-    float NdotH2 = NdotH*NdotH;
+    float NdotH2 = NdotH * NdotH;
 
     float nom = a2;
     float denom = (NdotH2 * (a2 - 1.0) + 1.0);
-    denom = 3.1415926 * denom * denom; // Pi * denom^2
+    denom = 3.1415926 * denom * denom;  // Pi * denom^2
 
     return nom / denom;
 }
@@ -128,15 +132,18 @@ void main()
     mat3 TBN = mat3(T, B, N);
 
     // 从法线贴图获取法线
-    vec3 normalFromMap = vec3(0.0, 0.0, 1.0); // 默认法线
-    if (hasNormalTex == 1) 
+    vec3 normalFromMap = vec3(0.0, 0.0, 1.0);  // 默认法线
+    if (hasNormalTex == 1)
     {
-        vec2 uvNormal = ApplyTexTransform(
-            GetTexCoord(normal_texCoordSet), normal_hasTransform, normal_offset, normal_scale, normal_rotation);
+        vec2 uvNormal = ApplyTexTransform(GetTexCoord(normal_texCoordSet),
+                                          normal_hasTransform,
+                                          normal_offset,
+                                          normal_scale,
+                                          normal_rotation);
         normalFromMap = texture(normalTex, uvNormal).rgb;
-        normalFromMap = normalize(normalFromMap * 2.0 - 1.0); // 转换到[-1,1]范围
+        normalFromMap = normalize(normalFromMap * 2.0 - 1.0);  // 转换到[-1,1]范围
     }
-    
+
     // 使用TBN矩阵将法线从切线空间转换到世界空间
     vec3 worldNormal = normalize(TBN * normalFromMap);
 
@@ -146,8 +153,11 @@ void main()
 
     vec3 baseColor = baseColorFactor.rgb;
     // baseColor 纹理采样，应用 KHR_texture_transform
-    vec2 uvBase = ApplyTexTransform(
-    GetTexCoord(baseColor_texCoordSet), baseColor_hasTransform, baseColor_offset, baseColor_scale, baseColor_rotation);
+    vec2 uvBase = ApplyTexTransform(GetTexCoord(baseColor_texCoordSet),
+                                    baseColor_hasTransform,
+                                    baseColor_offset,
+                                    baseColor_scale,
+                                    baseColor_rotation);
 
     if (hasBaseColorTex == 1)
     {
@@ -158,8 +168,11 @@ void main()
     float roughness = roughnessFactor;
 
     // metallic-roughness 纹理采样，同样应用 transform
-    vec2 uvMR = ApplyTexTransform(
-    GetTexCoord(metalRough_texCoordSet), metalRough_hasTransform, metalRough_offset, metalRough_scale, metalRough_rotation);
+    vec2 uvMR = ApplyTexTransform(GetTexCoord(metalRough_texCoordSet),
+                                  metalRough_hasTransform,
+                                  metalRough_offset,
+                                  metalRough_scale,
+                                  metalRough_rotation);
 
     if (hasMetalRoughTex == 1)
     {
@@ -177,21 +190,24 @@ void main()
     vec3 F = FresnelSchlick(max(dot(H, V), 0.0), F0);
     float D = DistributionGGX(worldNormal, H, roughness);
     float G = GeometrySmith(worldNormal, V, L, roughness);
-    vec3 specular = (D * G * F) / (4.0 * NdotL * NdotV+0.0001);
+    vec3 specular = (D * G * F) / (4.0 * NdotL * NdotV + 0.0001);
     // 漫反射
     vec3 KS = F;
-    vec3 KD = (vec3(1.0) - KS) * (1.0 - metallic);//剩余的能量为漫反射
+    vec3 KD = (vec3(1.0) - KS) * (1.0 - metallic);  //剩余的能量为漫反射
     vec3 diffuse = KD * baseColor / 3.1415926;
 
-    float ambientStrength = 0.4; // 增强环境光
+    float ambientStrength = 0.4;  // 增强环境光
     vec3 ambient = ambientStrength * baseColor;
 
     vec3 Lo = (diffuse + specular) * lightColor * NdotL + ambient;
 
     // 如果计算结果有问题，至少显示基础颜色
-    if (any(isnan(Lo)) || any(isinf(Lo))) {
+    if (any(isnan(Lo)) || any(isinf(Lo)))
+    {
         FragColor = vec4(baseColor, 1.0);
-    } else {
+    }
+    else
+    {
         FragColor = vec4(Lo, 1.0);
     }
 }

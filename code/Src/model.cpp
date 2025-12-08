@@ -366,10 +366,10 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         mat.roughnessFactor = static_cast<float>(m.pbrMetallicRoughness.roughnessFactor);
         // transparency: alphaMode + alphaCutoff
         if (m.alphaMode == "BLEND") {
-            mat.alphaMode = AlphaMode::BLEND;
+            mat.alphaMode = AlphaMode::BLEND_MODE;
         }
         else if (m.alphaMode == "MASK") {
-            mat.alphaMode = AlphaMode::MASK;
+            mat.alphaMode = AlphaMode::MASK_MODE;
             mat.alphaCutoff = static_cast<float>(m.alphaCutoff); // default: 0.5
         }
         else {
@@ -400,50 +400,53 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         const PBRMaterial& mat = materials[i];
         std::cout << "  Material #" << i << ": " << mat.name << std::endl;
         std::cout << "    Base Color: ("
-                  << mat.baseColorFactor.r << ", "
-                  << mat.baseColorFactor.g << ", "
-                  << mat.baseColorFactor.b << ", "
-                  << mat.baseColorFactor.a << ")" << std::endl;
+            << mat.baseColorFactor.r << ", "
+            << mat.baseColorFactor.g << ", "
+            << mat.baseColorFactor.b << ", "
+            << mat.baseColorFactor.a << ")" << std::endl;
         std::cout << "    Metallic: " << mat.metallicFactor
-                  << ", Roughness: " << mat.roughnessFactor << std::endl;
+            << ", Roughness: " << mat.roughnessFactor << std::endl;
 
         // 输出纹理信息
         if (mat.baseColorTexture.hasTexture()) {
             std::cout << "    Base Color Texture: index=" << mat.baseColorTexture.textureIndex
-                      << ", texCoord=" << mat.baseColorTexture.texCoord;
+                << ", texCoord=" << mat.baseColorTexture.texCoord;
             if (mat.baseColorTexture.hasTransform) {
                 std::cout << ", transform(offset=(" << mat.baseColorTexture.offset.x << "," << mat.baseColorTexture.offset.y
-                          << "), scale=(" << mat.baseColorTexture.scale.x << "," << mat.baseColorTexture.scale.y
-                          << "), rotation=" << mat.baseColorTexture.rotation << ")";
+                    << "), scale=(" << mat.baseColorTexture.scale.x << "," << mat.baseColorTexture.scale.y
+                    << "), rotation=" << mat.baseColorTexture.rotation << ")";
             }
             std::cout << std::endl;
-        } else {
+        }
+        else {
             std::cout << "    Base Color Texture: None" << std::endl;
         }
 
         if (mat.metallicRoughnessTexture.hasTexture()) {
             std::cout << "    Metallic-Roughness Texture: index=" << mat.metallicRoughnessTexture.textureIndex
-                      << ", texCoord=" << mat.metallicRoughnessTexture.texCoord;
+                << ", texCoord=" << mat.metallicRoughnessTexture.texCoord;
             if (mat.metallicRoughnessTexture.hasTransform) {
                 std::cout << ", transform(offset=(" << mat.metallicRoughnessTexture.offset.x << "," << mat.metallicRoughnessTexture.offset.y
-                          << "), scale=(" << mat.metallicRoughnessTexture.scale.x << "," << mat.metallicRoughnessTexture.scale.y
-                          << "), rotation=" << mat.metallicRoughnessTexture.rotation << ")";
+                    << "), scale=(" << mat.metallicRoughnessTexture.scale.x << "," << mat.metallicRoughnessTexture.scale.y
+                    << "), rotation=" << mat.metallicRoughnessTexture.rotation << ")";
             }
             std::cout << std::endl;
-        } else {
+        }
+        else {
             std::cout << "    Metallic-Roughness Texture: None" << std::endl;
         }
 
         if (mat.normalTexture.hasTexture()) {
             std::cout << "    Normal Texture: index=" << mat.normalTexture.textureIndex
-                      << ", texCoord=" << mat.normalTexture.texCoord;
+                << ", texCoord=" << mat.normalTexture.texCoord;
             if (mat.normalTexture.hasTransform) {
                 std::cout << ", transform(offset=(" << mat.normalTexture.offset.x << "," << mat.normalTexture.offset.y
-                          << "), scale=(" << mat.normalTexture.scale.x << "," << mat.normalTexture.scale.y
-                          << "), rotation=" << mat.normalTexture.rotation << ")";
+                    << "), scale=(" << mat.normalTexture.scale.x << "," << mat.normalTexture.scale.y
+                    << "), rotation=" << mat.normalTexture.rotation << ")";
             }
             std::cout << std::endl;
-        } else {
+        }
+        else {
             std::cout << "    Normal Texture: None" << std::endl;
         }
     }
@@ -483,7 +486,7 @@ void Model::LoadTextures(const tinygltf::Model& gltf) {
 
         const tinygltf::Image& img = gltf.images[src];
         std::cout << "  Texture #" << i << ": " << img.width << "x" << img.height
-                  << " pixels, " << img.component << " components" << std::endl;
+            << " pixels, " << img.component << " components" << std::endl;
     }
 }
 

@@ -13,7 +13,7 @@ struct PBRTextureInfo {
     float rotation = 0.0f;
 };
 
-enum class AlphaMode { OPAQUE_MODE, MASK, BLEND };
+enum class AlphaMode { OPAQUE_MODE, MASK_MODE, BLEND_MODE };
 
 struct PBRMaterial {
     std::string name;
