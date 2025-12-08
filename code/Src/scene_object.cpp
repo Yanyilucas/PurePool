@@ -30,8 +30,8 @@ void SceneObject::Render(const Camera& camera, float aspect)
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
     shader->setVec4("cameraPos", cameraPos);
-    shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
-    shader->setVec3("lightColor", glm::vec3(1.0f));
+    shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.0f, -1.0f, -0.5f)));
+    shader->setVec3("lightColor", glm::vec3(0.0f, 0.0f, 1.0f));
     glm::mat4 instanceM = ComputeModelMatrix();
 
     RenderNode(rootNodeIndex, instanceM);

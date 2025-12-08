@@ -213,6 +213,11 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
 
     std::vector<Vertex> vertices(vertexCount);
 
+    // 初始化第二套纹理坐标为第一套的值
+    for (size_t i = 0; i < vertexCount; i++) {
+        vertices[i].TexCoords2 = glm::vec2(0.0f, 0.0f);
+    }
+
     // ------------------------------
     // Helper lambda: Read attribute
     // ------------------------------
@@ -263,13 +268,16 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     ReadAttribute("TEXCOORD_0", [&](size_t i, const unsigned char* ptr) {
         const float* f = reinterpret_cast<const float*>(ptr);
         vertices[i].TexCoords = glm::vec2(f[0], f[1]);
-        // std::cout << "TexCoord 0: " << f[0] << ", " << f[1] << std::endl;
+        if (vertices[i].TexCoords2.x == 0.0f && vertices[i].TexCoords2.y == 0.0f)
+        {
+            vertices[i].TexCoords2 = vertices[i].TexCoords;
+        }
         });
 
     ReadAttribute("TEXCOORD_1", [&](size_t i, const unsigned char* ptr) {
         const float* f = reinterpret_cast<const float*>(ptr);
-        // If TEXCOORD_1 exists, use it instead of TEXCOORD_0
-        vertices[i].TexCoords = glm::vec2(f[0], f[1]);
+        // 如果存在TEXCOORD_1，则用它替换第二套纹理坐标
+        vertices[i].TexCoords2 = glm::vec2(f[0], f[1]);
         // std::cout << "TexCoord 1: " << f[0] << ", " << f[1] << std::endl;
         });
 
@@ -279,8 +287,14 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     ReadAttribute("TANGENT", [&](size_t i, const unsigned char* ptr) {
         const float* f = reinterpret_cast<const float*>(ptr);
         vertices[i].Tangent = glm::vec3(f[0], f[1], f[2]);
+
         // f[3] is handedness (ignored for now)
         });
+
+    // 计算 bitangent
+    for (size_t i = 0; i < vertexCount; i++) {
+        vertices[i].Bitangent = glm::cross(vertices[i].Normal, vertices[i].Tangent);
+    }
 
     // ------------------------------
     // Construct final Mesh object
@@ -293,7 +307,7 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
     materials.clear();
     materials.reserve(gltf.materials.size());
 
-    // 通用读取函数：支持 TextureInfo / NormalTextureInfo / OcclusionTextureInfo / EmissiveTextureInfo
+    // 通用读取函数：支持 TextureInfo / NormalTextureInfo / OcclusionTextureInfo / EmissiveTextureInfo / PbrMetallicRoughness::baseColorTexture / PbrMetallicRoughness::metallicRoughnessTexture
     auto ReadTextureInfo = [](const auto& src, PBRTextureInfo& dst) {
         dst.textureIndex = src.index;
         dst.texCoord = src.texCoord;
@@ -352,14 +366,14 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         mat.roughnessFactor = static_cast<float>(m.pbrMetallicRoughness.roughnessFactor);
         // transparency: alphaMode + alphaCutoff
         if (m.alphaMode == "BLEND") {
-            mat.alphaMode = AlphaMode::BLEND;
+            mat.alphaMode = AlphaMode::BLEND_MODE;
         }
         else if (m.alphaMode == "MASK") {
-            mat.alphaMode = AlphaMode::MASK;
+            mat.alphaMode = AlphaMode::MASK_MODE;
             mat.alphaCutoff = static_cast<float>(m.alphaCutoff); // default: 0.5
         }
         else {
-            mat.alphaMode = AlphaMode::OPAQUE;
+            mat.alphaMode = AlphaMode::OPAQUE_MODE;
         }
 
         // 读取所有纹理：包含 KHR_texture_transform
@@ -378,6 +392,63 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         }
 
         materials.push_back(mat);
+    }
+
+    // 添加材质信息输出用于调试
+    std::cout << "Loaded " << materials.size() << " materials:" << std::endl;
+    for (size_t i = 0; i < materials.size(); ++i) {
+        const PBRMaterial& mat = materials[i];
+        std::cout << "  Material #" << i << ": " << mat.name << std::endl;
+        std::cout << "    Base Color: ("
+            << mat.baseColorFactor.r << ", "
+            << mat.baseColorFactor.g << ", "
+            << mat.baseColorFactor.b << ", "
+            << mat.baseColorFactor.a << ")" << std::endl;
+        std::cout << "    Metallic: " << mat.metallicFactor
+            << ", Roughness: " << mat.roughnessFactor << std::endl;
+
+        // 输出纹理信息
+        if (mat.baseColorTexture.hasTexture()) {
+            std::cout << "    Base Color Texture: index=" << mat.baseColorTexture.textureIndex
+                << ", texCoord=" << mat.baseColorTexture.texCoord;
+            if (mat.baseColorTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.baseColorTexture.offset.x << "," << mat.baseColorTexture.offset.y
+                    << "), scale=(" << mat.baseColorTexture.scale.x << "," << mat.baseColorTexture.scale.y
+                    << "), rotation=" << mat.baseColorTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Base Color Texture: None" << std::endl;
+        }
+
+        if (mat.metallicRoughnessTexture.hasTexture()) {
+            std::cout << "    Metallic-Roughness Texture: index=" << mat.metallicRoughnessTexture.textureIndex
+                << ", texCoord=" << mat.metallicRoughnessTexture.texCoord;
+            if (mat.metallicRoughnessTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.metallicRoughnessTexture.offset.x << "," << mat.metallicRoughnessTexture.offset.y
+                    << "), scale=(" << mat.metallicRoughnessTexture.scale.x << "," << mat.metallicRoughnessTexture.scale.y
+                    << "), rotation=" << mat.metallicRoughnessTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Metallic-Roughness Texture: None" << std::endl;
+        }
+
+        if (mat.normalTexture.hasTexture()) {
+            std::cout << "    Normal Texture: index=" << mat.normalTexture.textureIndex
+                << ", texCoord=" << mat.normalTexture.texCoord;
+            if (mat.normalTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.normalTexture.offset.x << "," << mat.normalTexture.offset.y
+                    << "), scale=(" << mat.normalTexture.scale.x << "," << mat.normalTexture.scale.y
+                    << "), rotation=" << mat.normalTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Normal Texture: None" << std::endl;
+        }
     }
 }
 
@@ -401,6 +472,21 @@ void Model::LoadTextures(const tinygltf::Model& gltf) {
             img.component,
             true
         );
+    }
+
+    // 添加纹理信息输出用于调试
+    std::cout << "Loaded " << textures.size() << " textures:" << std::endl;
+    for (size_t i = 0; i < gltf.textures.size(); i++) {
+        const tinygltf::Texture& tex = gltf.textures[i];
+        int src = tex.source;
+        if (src < 0 || src >= gltf.images.size()) {
+            std::cout << "  Texture #" << i << ": Invalid source image" << std::endl;
+            continue;
+        }
+
+        const tinygltf::Image& img = gltf.images[src];
+        std::cout << "  Texture #" << i << ": " << img.width << "x" << img.height
+            << " pixels, " << img.component << " components" << std::endl;
     }
 }
 
