@@ -373,7 +373,7 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
             mat.alphaCutoff = static_cast<float>(m.alphaCutoff); // default: 0.5
         }
         else {
-            mat.alphaMode = AlphaMode::OPAQUE;
+            mat.alphaMode = AlphaMode::OPAQUE_MODE;
         }
 
         // 读取所有纹理：包含 KHR_texture_transform
