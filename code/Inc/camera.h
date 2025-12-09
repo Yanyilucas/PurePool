@@ -17,7 +17,7 @@ enum Camera_Movement {
 struct CamInfos {
     float YAW = -90.0f;
     float PITCH = 0.0f;
-    float SPEED = 8.0f;
+    float SPEED = 4.0f;
     float SENSITIVITY = 0.1f;
     float FOV = 45.0f;
     float MIN_FOV = 40.0f;
