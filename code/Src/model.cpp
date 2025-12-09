@@ -1,4 +1,5 @@
 #include "model.h"
+#include "lighting_system.h"
 #define TINYGLTF_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -80,6 +81,7 @@ bool Model::Load() {
     LoadMaterials(gltfModel);
     LoadTextures(gltfModel);
     LoadCameras(gltfModel);
+    LoadLights(gltfModel);
 
     return true;
 }
@@ -510,5 +512,94 @@ void Model::LoadCameras(const tinygltf::Model& gltf) {
             info.FAR_PLANE = (float)gltfCam.perspective.zfar;
         }
         cameras.push_back(info);
+    }
+}
+
+void Model::LoadLights(const tinygltf::Model& gltf) {
+    lights_.clear();
+
+    // 遍历所有节点，查找包含光源扩展的节点
+    for (int i = 0; i < modelNodes.size(); ++i) {
+        ProcessLightNode(gltf, i, modelNodes[i].globalTransform);
+    }
+
+    std::cout << "Loaded " << lights_.size() << " lights from glTF model" << std::endl;
+}
+
+void Model::ProcessLightNode(const tinygltf::Model& gltf, int nodeIndex, const glm::mat4& transform) {
+    if (nodeIndex >= gltf.nodes.size()) return;
+
+    const auto& node = gltf.nodes[nodeIndex];
+
+    // 检查节点是否有KHR_lights_punctual扩展
+    auto extensionsIt = node.extensions.find("KHR_lights_punctual");
+    if (extensionsIt != node.extensions.end()) {
+        const auto& lightExt = extensionsIt->second;
+
+        // 解析光源索引
+        if (lightExt.Has("light") && lightExt.Get("light").IsNumber()) {
+            int lightIndex = lightExt.Get("light").GetNumberAsInt();
+
+            // 检查glTF模型是否有光源扩展
+            auto gltfExtIt = gltf.extensions.find("KHR_lights_punctual");
+            if (gltfExtIt != gltf.extensions.end()) {
+                const auto& lightsArray = gltfExtIt->second.Get("lights");
+                if (lightsArray.IsArray() && lightIndex < lightsArray.ArrayLen()) {
+                    const auto& lightData = lightsArray.Get(lightIndex);
+
+                    Light light;
+
+                    // 解析光源类型
+                    if (lightData.Has("type")) {
+                        std::string type = lightData.Get("type").Get<std::string>();
+                        if (type == "directional") {
+                            light.type = LightType::DIRECTIONAL;
+                        }
+                        else if (type == "point") {
+                            light.type = LightType::POINT;
+                        }
+                        else if (type == "spot") {
+                            light.type = LightType::SPOT;
+                        }
+                    }
+
+                    // 解析颜色
+                    if (lightData.Has("color")) {
+                        const auto& color = lightData.Get("color");
+                        if (color.IsArray() && color.ArrayLen() >= 3) {
+                            light.color = glm::vec3(
+                                color.Get(0).GetNumberAsDouble(),
+                                color.Get(1).GetNumberAsDouble(),
+                                color.Get(2).GetNumberAsDouble()
+                            );
+                        }
+                    }
+
+                    // 解析强度
+                    if (lightData.Has("intensity")) {
+                        light.intensity = lightData.Get("intensity").GetNumberAsDouble();
+                    }
+
+                    // 从变换矩阵提取位置和方向
+                    light.position = glm::vec3(transform[3]);
+                    light.direction = glm::normalize(glm::vec3(transform * glm::vec4(0, 0, -1, 0)));
+
+                    // 解析聚光灯参数（如果是聚光灯）
+                    if (light.type == LightType::SPOT && lightData.Has("spot")) {
+                        const auto& spot = lightData.Get("spot");
+                        if (spot.Has("innerConeAngle")) {
+                            light.innerConeAngle = spot.Get("innerConeAngle").GetNumberAsDouble();
+                        }
+                        if (spot.Has("outerConeAngle")) {
+                            light.outerConeAngle = spot.Get("outerConeAngle").GetNumberAsDouble();
+                        }
+                    }
+
+                    lights_.push_back(light);
+                    std::cout << "Found light: type=" << static_cast<int>(light.type)
+                        << " intensity=" << light.intensity << std::endl;
+                }
+            }
+        }
     }
 }

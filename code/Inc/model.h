@@ -33,6 +33,10 @@ public:
     const std::vector<Texture2D>& GetTextures() const { return textures; };
     const std::vector<PBRMaterial>& GetMaterials() const { return materials; };
 
+    // 光源相关方法
+    bool HasLights() const { return !lights_.empty(); }
+    const std::vector<struct Light>& GetLights() const { return lights_; }
+
     std::vector<std::shared_ptr<Mesh>> GetMeshesByPrefix(const std::string& prefix) const;
     std::vector<glm::mat4> GetTransformsByPrefix(const std::string& prefix) const;
 
@@ -49,6 +53,9 @@ private:
     // 材质与纹理池
     std::vector<Texture2D> textures;
     std::vector<PBRMaterial> materials;
+
+    // 光源数据
+    std::vector<struct Light> lights_;
 
 
     // process scene graph nodes recursively
@@ -68,4 +75,6 @@ private:
     void LoadTextures(const tinygltf::Model& gltf);
     void LoadMaterials(const tinygltf::Model& gltf);
     void LoadCameras(const tinygltf::Model& gltf);
+    void LoadLights(const tinygltf::Model& gltf);
+    void ProcessLightNode(const tinygltf::Model& gltf, int nodeIndex, const glm::mat4& transform);
 };

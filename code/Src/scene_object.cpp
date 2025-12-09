@@ -1,5 +1,5 @@
 #include "scene_object.h"
-
+#include "lighting_system.h"
 
 SceneObject::SceneObject(const Model* model, int rootNodeIndex)
     : model(model), rootNodeIndex(rootNodeIndex)
@@ -12,7 +12,7 @@ SceneObject::SceneObject(const Model* model, int rootNodeIndex)
 void SceneObject::Init() {
     shader = std::make_unique<Shader>(
         "../code/Shaders/mesh_pbr.vert",
-        "../code/Shaders/mesh_pbr.frag"
+        "../code/Shaders/mesh_pbr_enhanced.frag"
     );
 }
 
@@ -30,8 +30,16 @@ void SceneObject::Render(const Camera& camera, float aspect)
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
     shader->setVec4("cameraPos", cameraPos);
-    shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.0f, -1.0f, -0.5f)));
-    shader->setVec3("lightColor", glm::vec3(0.0f, 0.0f, 1.0f));
+
+    // 使用光照系统设置光照参数
+    if (lightingSystem_) {
+        lightingSystem_->BindLightingToShader(*shader, glm::vec3(cameraPos));
+    }
+    else {
+        // 回退到硬编码光照
+        shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.0f, -1.0f, -0.5f)));
+        shader->setVec3("lightColor", glm::vec3(1.0f, 1.0f, 1.0f));
+    }
     glm::mat4 instanceM = ComputeModelMatrix();
 
     RenderNode(rootNodeIndex, instanceM);
@@ -46,8 +54,16 @@ void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
     shader->setVec4("clipPlane", clipPlane);
-    shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
-    shader->setVec3("lightColor", glm::vec3(1.0f));
+
+    // 使用光照系统设置光照参数
+    if (lightingSystem_) {
+        lightingSystem_->BindLightingToShader(*shader, camera.GetPosition());
+    }
+    else {
+        // 回退到硬编码光照
+        shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
+        shader->setVec3("lightColor", glm::vec3(1.0f));
+    }
     glm::mat4 instanceM = ComputeModelMatrix();
 
     RenderNode(rootNodeIndex, instanceM);

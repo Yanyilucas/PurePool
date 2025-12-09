@@ -1,4 +1,5 @@
 #include "water_surface.h"
+#include "lighting_system.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
 
@@ -40,6 +41,12 @@ void WaterSurface::Render(const Camera& camera, float aspect)
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
     shader->setVec4("cameraPos", cameraPos);
+
+    // 使用光照系统设置光照参数
+    if (lightingSystem_) {
+        lightingSystem_->BindLightingToShader(*shader, glm::vec3(cameraPos));
+    }
+
     // SceneObject 提供 ComputeModelMatrix()
     glm::mat4 instanceM = ComputeModelMatrix(); // 目前是单位，可以以后给水面加平移/旋转
     glm::mat4 modelMatrix = instanceM * model->GetModelNodes()[rootNodeIndex].localTransform;

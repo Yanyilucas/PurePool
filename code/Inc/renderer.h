@@ -6,6 +6,7 @@
 #include"framebuffer.h"
 #include"skybox.h"
 #include "water_surface.h"
+#include "lighting_system.h"
 
 
 class Renderer {
@@ -17,6 +18,7 @@ public:
     void Update(float dt);
     void Render();
     Camera& GetCamera() const;
+    LightingSystem& GetLightingSystem() const;
 
     int SCR_WIDTH;
     int SCR_HEIGHT;
@@ -25,7 +27,7 @@ public:
 private:
     std::unique_ptr<Camera> camera;
     std::shared_ptr<Model> model;
-
+    std::unique_ptr<LightingSystem> lightingSystem;
 
     std::vector<std::shared_ptr<IRenderable>> renderModules;
     std::shared_ptr<Skybox> skybox;

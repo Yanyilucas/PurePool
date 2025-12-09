@@ -16,6 +16,9 @@ public:
     void SetRefractionTexture(unsigned int tex) { refractionTex_ = tex; }
     void SetRefractionDepthTexture(unsigned int tex) { refractionDepthTex_ = tex; }
 
+    // 设置光照系统
+    void SetLightingSystem(const class LightingSystem* lightingSystem) { lightingSystem_ = lightingSystem; }
+
     const float GetWaterHeight() const { return waterHeight_; }
     const glm::vec4& GetReflectionClipPlane() const { return reflectionClipPlane_; }
     const glm::vec4& GetRefractionClipPlane() const { return refractionClipPlane_; }
@@ -50,4 +53,6 @@ private:
     const glm::vec3 absorptionCoeff_ = glm::vec3(0.10f, 0.12f, 0.20f);
     const glm::vec3 inScatteringColor_ = glm::vec3(0.05f, 0.15f, 0.60f);
     const float deepBoost_ = 1.1f;
+
+    const class LightingSystem* lightingSystem_ = nullptr;  ///< 光照系统指针
 };
