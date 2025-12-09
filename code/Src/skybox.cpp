@@ -52,22 +52,25 @@ const float skyboxVertices[] = {
 
 void Skybox::Init()
 {
-    // 总是先加载默认skybox纹理，环境贴图可以后续替换
-    // Load cubemap textures
-    // OpenGL立方体贴图标准顺序：+X, -X, +Y, -Y, +Z, -Z
-    std::vector<std::string> faces
-    {
-        "../resources/skybox/right.jpg",   // +X
-        "../resources/skybox/left.jpg",    // -X
-        "../resources/skybox/top.jpg",     // +Y
-        "../resources/skybox/bottom.jpg",  // -Y
-        "../resources/skybox/back.jpg",    // +Z (注意：这里交换了front和back)
-        "../resources/skybox/front.jpg"    // -Z
-    };
+    // 优先使用HDR环境贴图，如果没有则使用JPG作为回退
+    if (!useEnvironmentMap || cubemapTexture == 0) {
+        // 使用JPG立方体贴图作为回退
+        std::vector<std::string> faces
+        {
+            "../resources/skybox/right.jpg",   // 0: +X (右)
+            "../resources/skybox/left.jpg",    // 1: -X (左)
+            "../resources/skybox/top.jpg",     // 2: +Y (上)
+            "../resources/skybox/bottom.jpg",  // 3: -Y (下)
+            "../resources/skybox/front.jpg",   // 4: +Z (前)
+            "../resources/skybox/back.jpg"     // 5: -Z (后)
+        };
 
-    cubemapTexture = loadCubemap(faces);
-
-    std::cout << "Skybox cubemap texture ID: " << cubemapTexture << std::endl;
+        cubemapTexture = loadCubemap(faces);
+        std::cout << "Skybox using JPG cubemap (fallback), texture ID: " << cubemapTexture << std::endl;
+    }
+    else {
+        std::cout << "Skybox using HDR environment cubemap, texture ID: " << cubemapTexture << std::endl;
+    }
     // Setup skybox VAO/VBO
     glGenVertexArrays(1, &skyboxVAO);
     glGenBuffers(1, &skyboxVBO);
@@ -97,7 +100,18 @@ void Skybox::Render(const Camera& camera, float aspect)
 
     glBindVertexArray(skyboxVAO);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
+
+    if (cubemapTexture != 0) {
+        glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
+    }
+    else {
+        // 如果没有立方体贴图，输出警告
+        static bool warned = false;
+        if (!warned) {
+            std::cout << "Warning: No cubemap texture set for Skybox" << std::endl;
+            warned = true;
+        }
+    }
 
     glDrawArrays(GL_TRIANGLES, 0, 36);
     glBindVertexArray(0);
@@ -115,7 +129,10 @@ void Skybox::RenderWithClip(const Camera& camera, float aspect, const glm::vec4&
     shader->setVec4("clipPlane", clipPlane);
     glBindVertexArray(skyboxVAO);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
+
+    if (cubemapTexture != 0) {
+        glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
+    }
 
     glDrawArrays(GL_TRIANGLES, 0, 36);
     glBindVertexArray(0);
@@ -129,10 +146,23 @@ unsigned int Skybox::loadCubemap(std::vector<std::string> faces)
     glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
 
     int width, height, nrChannels;
-    for (unsigned int i = 0;i < faces.size();i++) {
+    for (unsigned int i = 0; i < faces.size(); i++) {
         unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
         if (data) {
-            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+            // 统一处理：所有面都只做Y轴翻转，保持一致性
+            unsigned char* flippedData = new unsigned char[width * height * 3];
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int srcIndex = (y * width + x) * 3;
+                    int dstIndex = ((height - 1 - y) * width + x) * 3;
+                    flippedData[dstIndex] = data[srcIndex];
+                    flippedData[dstIndex + 1] = data[srcIndex + 1];
+                    flippedData[dstIndex + 2] = data[srcIndex + 2];
+                }
+            }
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, flippedData);
+            delete[] flippedData;
+            std::cout << "Loaded face " << i << " with Y-flip: " << faces[i] << std::endl;
             stbi_image_free(data);
         }
         else {

@@ -9,8 +9,8 @@ out vec3 TexCoords;
 
 void main()
 {
-    // 修正纹理坐标，翻转Z轴以修复skybox方向
-    TexCoords = vec3(aPos.x, aPos.y, -aPos.z);
+    // 使用原始的纹理坐标，不进行翻转
+    TexCoords = aPos;
     vec4 pos = projection * view * vec4(aPos, 1.0);
     gl_ClipDistance[0] = dot(vec4(aPos, 1.0), clipPlane);
     gl_Position = pos.xyww;

@@ -4,6 +4,9 @@
 #include "stb_image.h"
 #include <iostream>
 #include <cmath>
+#include <vector>
+#include <algorithm>
+#include <glm/glm.hpp>
 
 LightingSystem::LightingSystem() {
 }
@@ -55,7 +58,7 @@ void LightingSystem::LoadHDREnvironment(const std::string& hdrPath) {
         return;
     }
 
-    // 将HDR转换为立方体贴图
+    // 重新启用HDR转换功能
     GLuint cubemapTexture = ConvertHDRToCubemap(hdrTexture);
     if (cubemapTexture != 0) {
         environmentLighting_.hasHDREnvironment = true;
@@ -248,11 +251,85 @@ GLuint LightingSystem::ConvertHDRToCubemap(GLuint hdrTexture) {
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    std::cout << "Created cubemap texture with ID: " << cubemapTexture << std::endl;
+    // 简化的HDR到立方体贴图转换
+    // 获取HDR纹理尺寸
+    glBindTexture(GL_TEXTURE_2D, hdrTexture);
+    int hdrWidth, hdrHeight;
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &hdrWidth);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &hdrHeight);
 
-    // 注意：这里只是创建了一个空的立方体贴图
-    // 完整的实现需要渲染到每个立方体面来填充数据
-    // 但对于当前的简单需求，我们可以先返回空的立方体贴图
+    // 简单的CPU端处理：读取HDR纹理数据
+    std::vector<float> hdrData(hdrWidth * hdrHeight * 3);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGB, GL_FLOAT, hdrData.data());
+
+    // 为每个立方体面生成正确的球面投影数据
+    std::vector<float> faceData(CUBEMAP_SIZE * CUBEMAP_SIZE * 3);
+
+    // 修正的立方体面方向向量，确保与OpenGL标准一致
+    glm::vec3 faceDirections[6][3] = {
+        // +X face (right) - GL_TEXTURE_CUBE_MAP_POSITIVE_X
+        {glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, -1.0f, 0.0f)},
+        // -X face (left) - GL_TEXTURE_CUBE_MAP_NEGATIVE_X  
+        {glm::vec3(-1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, -1.0f, 0.0f)},
+        // +Y face (top) - GL_TEXTURE_CUBE_MAP_POSITIVE_Y
+        {glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f)},
+        // -Y face (bottom) - GL_TEXTURE_CUBE_MAP_NEGATIVE_Y
+        {glm::vec3(0.0f, -1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f)},
+        // +Z face (front) - GL_TEXTURE_CUBE_MAP_POSITIVE_Z
+        {glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f)},
+        // -Z face (back) - GL_TEXTURE_CUBE_MAP_NEGATIVE_Z
+        {glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(-1.0f, 0.0f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f)}
+    };
+
+    for (int face = 0; face < 6; ++face) {
+        glm::vec3 normal = faceDirections[face][0];
+        glm::vec3 tangent = faceDirections[face][1];
+        glm::vec3 bitangent = faceDirections[face][2];
+
+        for (int y = 0; y < CUBEMAP_SIZE; ++y) {
+            for (int x = 0; x < CUBEMAP_SIZE; ++x) {
+                // 计算立方体面上的纹理坐标 [-1, 1]
+                // 使用与JPG立方体贴图相同的Y轴处理方式
+                float u = (2.0f * x / (CUBEMAP_SIZE - 1)) - 1.0f;
+                float v = (2.0f * y / (CUBEMAP_SIZE - 1)) - 1.0f; // 不翻转，保持与JPG一致
+
+                // 计算3D方向向量
+                glm::vec3 direction = glm::normalize(normal + u * tangent + v * bitangent);
+
+                // 将方向向量转换为球面坐标
+                float phi = atan2(direction.z, direction.x);     // 方位角 [-π, π]
+                float theta = acos(std::max(-1.0f, std::min(1.0f, direction.y))); // 极角 [0, π]
+
+                // 转换为HDR纹理坐标 [0, 1]
+                float hdrU = (phi + M_PI) / (2.0f * M_PI);       // [0, 1]
+                float hdrV = theta / M_PI;                        // [0, 1]
+
+                // 在HDR纹理中采样，应用Y轴翻转以匹配JPG立方体贴图
+                int hdrX = (int)(hdrU * (hdrWidth - 1));
+                int hdrY = (int)((1.0f - hdrV) * (hdrHeight - 1)); // Y轴翻转
+
+                // 确保坐标在有效范围内
+                hdrX = std::max(0, std::min(hdrWidth - 1, hdrX));
+                hdrY = std::max(0, std::min(hdrHeight - 1, hdrY));
+
+                int hdrIndex = (hdrY * hdrWidth + hdrX) * 3;
+                int faceIndex = (y * CUBEMAP_SIZE + x) * 3;
+
+                // 复制RGB数据并应用色调映射
+                for (int c = 0; c < 3; ++c) {
+                    float color = hdrData[hdrIndex + c];
+                    // 改进的色调映射，保持更多细节
+                    faceData[faceIndex + c] = color / (1.0f + color * 0.5f);
+                }
+            }
+        }
+
+        // 上传到立方体贴图的对应面
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGB16F,
+            CUBEMAP_SIZE, CUBEMAP_SIZE, 0, GL_RGB, GL_FLOAT, faceData.data());
+    }
+
+    std::cout << "HDR to cubemap conversion completed, texture ID: " << cubemapTexture << std::endl;
 
     return cubemapTexture;
 }
