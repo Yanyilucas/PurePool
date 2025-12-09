@@ -1,4 +1,3 @@
-
 #include "shader.h"
 
 Shader::Shader(const char* vertexPath, const char* fragmentPath)
@@ -116,6 +115,7 @@ void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
 
         setInt("baseColorTex", 0);
         setInt("hasBaseColorTex", 1);
+        setInt("baseColor_texCoordSet", mat.baseColorTexture.texCoord); // 设置纹理坐标集索引
 
         // transform uniforms
         setInt("baseColor_hasTransform", mat.baseColorTexture.hasTransform ? 1 : 0);
@@ -126,6 +126,7 @@ void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
     else {
         setInt("hasBaseColorTex", 0);
         setInt("baseColor_hasTransform", 0);
+        setInt("baseColor_texCoordSet", 0);
     }
 
     //
@@ -137,6 +138,7 @@ void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
 
         setInt("metalRoughTex", 1);
         setInt("hasMetalRoughTex", 1);
+        setInt("metalRough_texCoordSet", mat.metallicRoughnessTexture.texCoord); // 设置纹理坐标集索引
 
         setInt("metalRough_hasTransform", mat.metallicRoughnessTexture.hasTransform ? 1 : 0);
         setVec2("metalRough_offset", mat.metallicRoughnessTexture.offset);
@@ -146,6 +148,7 @@ void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
     else {
         setInt("hasMetalRoughTex", 0);
         setInt("metalRough_hasTransform", 0);
+        setInt("metalRough_texCoordSet", 0);
     }
 
     //
@@ -157,6 +160,7 @@ void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
 
         setInt("normalTex", 2);
         setInt("hasNormalTex", 1);
+        setInt("normal_texCoordSet", mat.normalTexture.texCoord); // 设置纹理坐标集索引
 
         // normal map 也可以支持 transform（如你的 glTF 里启用）
         setInt("normal_hasTransform", mat.normalTexture.hasTransform ? 1 : 0);
@@ -167,6 +171,7 @@ void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
     else {
         setInt("hasNormalTex", 0);
         setInt("normal_hasTransform", 0);
+        setInt("normal_texCoordSet", 0);
     }
 }
 

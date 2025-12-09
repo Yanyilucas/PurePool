@@ -1,4 +1,5 @@
 #include "model.h"
+#include "lighting_system.h"
 #define TINYGLTF_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -80,6 +81,7 @@ bool Model::Load() {
     LoadMaterials(gltfModel);
     LoadTextures(gltfModel);
     LoadCameras(gltfModel);
+    LoadLights(gltfModel);
 
     return true;
 }
@@ -213,6 +215,11 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
 
     std::vector<Vertex> vertices(vertexCount);
 
+    // 初始化第二套纹理坐标为第一套的值
+    for (size_t i = 0; i < vertexCount; i++) {
+        vertices[i].TexCoords2 = glm::vec2(0.0f, 0.0f);
+    }
+
     // ------------------------------
     // Helper lambda: Read attribute
     // ------------------------------
@@ -263,13 +270,16 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     ReadAttribute("TEXCOORD_0", [&](size_t i, const unsigned char* ptr) {
         const float* f = reinterpret_cast<const float*>(ptr);
         vertices[i].TexCoords = glm::vec2(f[0], f[1]);
-        // std::cout << "TexCoord 0: " << f[0] << ", " << f[1] << std::endl;
+        if (vertices[i].TexCoords2.x == 0.0f && vertices[i].TexCoords2.y == 0.0f)
+        {
+            vertices[i].TexCoords2 = vertices[i].TexCoords;
+        }
         });
 
     ReadAttribute("TEXCOORD_1", [&](size_t i, const unsigned char* ptr) {
         const float* f = reinterpret_cast<const float*>(ptr);
-        // If TEXCOORD_1 exists, use it instead of TEXCOORD_0
-        vertices[i].TexCoords = glm::vec2(f[0], f[1]);
+        // 如果存在TEXCOORD_1，则用它替换第二套纹理坐标
+        vertices[i].TexCoords2 = glm::vec2(f[0], f[1]);
         // std::cout << "TexCoord 1: " << f[0] << ", " << f[1] << std::endl;
         });
 
@@ -279,8 +289,14 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     ReadAttribute("TANGENT", [&](size_t i, const unsigned char* ptr) {
         const float* f = reinterpret_cast<const float*>(ptr);
         vertices[i].Tangent = glm::vec3(f[0], f[1], f[2]);
+
         // f[3] is handedness (ignored for now)
         });
+
+    // 计算 bitangent
+    for (size_t i = 0; i < vertexCount; i++) {
+        vertices[i].Bitangent = glm::cross(vertices[i].Normal, vertices[i].Tangent);
+    }
 
     // ------------------------------
     // Construct final Mesh object
@@ -293,7 +309,7 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
     materials.clear();
     materials.reserve(gltf.materials.size());
 
-    // 通用读取函数：支持 TextureInfo / NormalTextureInfo / OcclusionTextureInfo / EmissiveTextureInfo
+    // 通用读取函数：支持 TextureInfo / NormalTextureInfo / OcclusionTextureInfo / EmissiveTextureInfo / PbrMetallicRoughness::baseColorTexture / PbrMetallicRoughness::metallicRoughnessTexture
     auto ReadTextureInfo = [](const auto& src, PBRTextureInfo& dst) {
         dst.textureIndex = src.index;
         dst.texCoord = src.texCoord;
@@ -352,14 +368,14 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         mat.roughnessFactor = static_cast<float>(m.pbrMetallicRoughness.roughnessFactor);
         // transparency: alphaMode + alphaCutoff
         if (m.alphaMode == "BLEND") {
-            mat.alphaMode = AlphaMode::BLEND;
+            mat.alphaMode = AlphaMode::BLEND_MODE;
         }
         else if (m.alphaMode == "MASK") {
-            mat.alphaMode = AlphaMode::MASK;
+            mat.alphaMode = AlphaMode::MASK_MODE;
             mat.alphaCutoff = static_cast<float>(m.alphaCutoff); // default: 0.5
         }
         else {
-            mat.alphaMode = AlphaMode::OPAQUE;
+            mat.alphaMode = AlphaMode::OPAQUE_MODE;
         }
 
         // 读取所有纹理：包含 KHR_texture_transform
@@ -378,6 +394,63 @@ void Model::LoadMaterials(const tinygltf::Model& gltf) {
         }
 
         materials.push_back(mat);
+    }
+
+    // 添加材质信息输出用于调试
+    std::cout << "Loaded " << materials.size() << " materials:" << std::endl;
+    for (size_t i = 0; i < materials.size(); ++i) {
+        const PBRMaterial& mat = materials[i];
+        std::cout << "  Material #" << i << ": " << mat.name << std::endl;
+        std::cout << "    Base Color: ("
+            << mat.baseColorFactor.r << ", "
+            << mat.baseColorFactor.g << ", "
+            << mat.baseColorFactor.b << ", "
+            << mat.baseColorFactor.a << ")" << std::endl;
+        std::cout << "    Metallic: " << mat.metallicFactor
+            << ", Roughness: " << mat.roughnessFactor << std::endl;
+
+        // 输出纹理信息
+        if (mat.baseColorTexture.hasTexture()) {
+            std::cout << "    Base Color Texture: index=" << mat.baseColorTexture.textureIndex
+                << ", texCoord=" << mat.baseColorTexture.texCoord;
+            if (mat.baseColorTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.baseColorTexture.offset.x << "," << mat.baseColorTexture.offset.y
+                    << "), scale=(" << mat.baseColorTexture.scale.x << "," << mat.baseColorTexture.scale.y
+                    << "), rotation=" << mat.baseColorTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Base Color Texture: None" << std::endl;
+        }
+
+        if (mat.metallicRoughnessTexture.hasTexture()) {
+            std::cout << "    Metallic-Roughness Texture: index=" << mat.metallicRoughnessTexture.textureIndex
+                << ", texCoord=" << mat.metallicRoughnessTexture.texCoord;
+            if (mat.metallicRoughnessTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.metallicRoughnessTexture.offset.x << "," << mat.metallicRoughnessTexture.offset.y
+                    << "), scale=(" << mat.metallicRoughnessTexture.scale.x << "," << mat.metallicRoughnessTexture.scale.y
+                    << "), rotation=" << mat.metallicRoughnessTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Metallic-Roughness Texture: None" << std::endl;
+        }
+
+        if (mat.normalTexture.hasTexture()) {
+            std::cout << "    Normal Texture: index=" << mat.normalTexture.textureIndex
+                << ", texCoord=" << mat.normalTexture.texCoord;
+            if (mat.normalTexture.hasTransform) {
+                std::cout << ", transform(offset=(" << mat.normalTexture.offset.x << "," << mat.normalTexture.offset.y
+                    << "), scale=(" << mat.normalTexture.scale.x << "," << mat.normalTexture.scale.y
+                    << "), rotation=" << mat.normalTexture.rotation << ")";
+            }
+            std::cout << std::endl;
+        }
+        else {
+            std::cout << "    Normal Texture: None" << std::endl;
+        }
     }
 }
 
@@ -402,6 +475,21 @@ void Model::LoadTextures(const tinygltf::Model& gltf) {
             true
         );
     }
+
+    // 添加纹理信息输出用于调试
+    std::cout << "Loaded " << textures.size() << " textures:" << std::endl;
+    for (size_t i = 0; i < gltf.textures.size(); i++) {
+        const tinygltf::Texture& tex = gltf.textures[i];
+        int src = tex.source;
+        if (src < 0 || src >= gltf.images.size()) {
+            std::cout << "  Texture #" << i << ": Invalid source image" << std::endl;
+            continue;
+        }
+
+        const tinygltf::Image& img = gltf.images[src];
+        std::cout << "  Texture #" << i << ": " << img.width << "x" << img.height
+            << " pixels, " << img.component << " components" << std::endl;
+    }
 }
 
 
@@ -418,11 +506,111 @@ void Model::LoadCameras(const tinygltf::Model& gltf) {
             modelNodes[i].globalTransform[3][1],
             modelNodes[i].globalTransform[3][2]
         );
+
+        // 从变换矩阵提取相机朝向
+        glm::mat4 transform = modelNodes[i].globalTransform;
+        glm::vec3 forward = -glm::normalize(glm::vec3(transform[2])); // glTF相机默认朝向-Z
+
+        // 计算YAW (绕Y轴旋转)
+        info.YAW = glm::degrees(atan2(forward.z, forward.x));
+
+        // 计算PITCH (绕X轴旋转)
+        info.PITCH = glm::degrees(asin(forward.y));
+
         if (gltfCam.type == "perspective") {
             info.FOV = glm::degrees((float)gltfCam.perspective.yfov);
             info.NEAR_PLANE = (float)gltfCam.perspective.znear;
             info.FAR_PLANE = (float)gltfCam.perspective.zfar;
         }
         cameras.push_back(info);
+    }
+}
+
+void Model::LoadLights(const tinygltf::Model& gltf) {
+    lights_.clear();
+
+    // 遍历所有节点，查找包含光源扩展的节点
+    for (int i = 0; i < modelNodes.size(); ++i) {
+        ProcessLightNode(gltf, i, modelNodes[i].globalTransform);
+    }
+
+    std::cout << "Loaded " << lights_.size() << " lights from glTF model" << std::endl;
+}
+
+void Model::ProcessLightNode(const tinygltf::Model& gltf, int nodeIndex, const glm::mat4& transform) {
+    if (nodeIndex >= gltf.nodes.size()) return;
+
+    const auto& node = gltf.nodes[nodeIndex];
+
+    // 检查节点是否有KHR_lights_punctual扩展
+    auto extensionsIt = node.extensions.find("KHR_lights_punctual");
+    if (extensionsIt != node.extensions.end()) {
+        const auto& lightExt = extensionsIt->second;
+
+        // 解析光源索引
+        if (lightExt.Has("light") && lightExt.Get("light").IsNumber()) {
+            int lightIndex = lightExt.Get("light").GetNumberAsInt();
+
+            // 检查glTF模型是否有光源扩展
+            auto gltfExtIt = gltf.extensions.find("KHR_lights_punctual");
+            if (gltfExtIt != gltf.extensions.end()) {
+                const auto& lightsArray = gltfExtIt->second.Get("lights");
+                if (lightsArray.IsArray() && lightIndex < lightsArray.ArrayLen()) {
+                    const auto& lightData = lightsArray.Get(lightIndex);
+
+                    Light light;
+
+                    // 解析光源类型
+                    if (lightData.Has("type")) {
+                        std::string type = lightData.Get("type").Get<std::string>();
+                        if (type == "directional") {
+                            light.type = LightType::DIRECTIONAL;
+                        }
+                        else if (type == "point") {
+                            light.type = LightType::POINT;
+                        }
+                        else if (type == "spot") {
+                            light.type = LightType::SPOT;
+                        }
+                    }
+
+                    // 解析颜色
+                    if (lightData.Has("color")) {
+                        const auto& color = lightData.Get("color");
+                        if (color.IsArray() && color.ArrayLen() >= 3) {
+                            light.color = glm::vec3(
+                                color.Get(0).GetNumberAsDouble(),
+                                color.Get(1).GetNumberAsDouble(),
+                                color.Get(2).GetNumberAsDouble()
+                            );
+                        }
+                    }
+
+                    // 解析强度
+                    if (lightData.Has("intensity")) {
+                        light.intensity = lightData.Get("intensity").GetNumberAsDouble();
+                    }
+
+                    // 从变换矩阵提取位置和方向
+                    light.position = glm::vec3(transform[3]);
+                    light.direction = glm::normalize(glm::vec3(transform * glm::vec4(0, 0, -1, 0)));
+
+                    // 解析聚光灯参数（如果是聚光灯）
+                    if (light.type == LightType::SPOT && lightData.Has("spot")) {
+                        const auto& spot = lightData.Get("spot");
+                        if (spot.Has("innerConeAngle")) {
+                            light.innerConeAngle = spot.Get("innerConeAngle").GetNumberAsDouble();
+                        }
+                        if (spot.Has("outerConeAngle")) {
+                            light.outerConeAngle = spot.Get("outerConeAngle").GetNumberAsDouble();
+                        }
+                    }
+
+                    lights_.push_back(light);
+                    std::cout << "Found light: type=" << static_cast<int>(light.type)
+                        << " intensity=" << light.intensity << std::endl;
+                }
+            }
+        }
     }
 }

@@ -9,6 +9,9 @@ Renderer::Renderer(int width, int height)
     model->GetModelCamInfos();
     camera = std::make_unique<Camera>(model->GetModelCamInfos());
 
+    // 初始化光照系统
+    lightingSystem = std::make_unique<LightingSystem>();
+
     /*more render modules can be added here*/
     skybox = std::make_shared<Skybox>();
 
@@ -27,20 +30,39 @@ void Renderer::Init() {
     GLFWwindow* win = glfwGetCurrentContext();
     glfwGetFramebufferSize(win, &FB_WIDTH, &FB_HEIGHT);
 
+    // 初始化光照系统
+    lightingSystem->Init();
+
+    // 加载HDR环境贴图
+    lightingSystem->LoadHDREnvironment("../resources/hdr/fog-moon_2K.hdr");
+
+    // 从模型加载光源
+    lightingSystem->LoadLightsFromModel(model.get());
+
     reflectionFBO_.Init(FB_WIDTH, FB_HEIGHT);
     refractionFBO_.Init(FB_WIDTH, FB_HEIGHT);
     // Skybox
     if (skybox) {
+        // 设置环境立方体贴图（如果可用）
+        GLuint envCubemap = lightingSystem->GetEnvironmentCubemap();
+        if (envCubemap != 0) {
+            skybox->SetEnvironmentCubemap(envCubemap);
+        }
         skybox->Init();
         renderModules.push_back(skybox);
     }
     // Static SceneObjects
     for (auto& module : renderModules) {
         module->Init();
+        // 如果是SceneObject，设置光照系统
+        if (auto sceneObj = std::dynamic_pointer_cast<SceneObject>(module)) {
+            sceneObj->SetLightingSystem(lightingSystem.get());
+        }
     }
     // Water Surface
     if (waterSurface) {
         waterSurface->Init();
+        waterSurface->SetLightingSystem(lightingSystem.get());
         waterSurface->SetReflectionTexture(reflectionFBO_.GetColorTexture());
         waterSurface->SetRefractionTexture(refractionFBO_.GetColorTexture());
         waterSurface->SetRefractionDepthTexture(refractionFBO_.GetDepthTexture());
@@ -51,6 +73,9 @@ void Renderer::Init() {
 }
 
 void Renderer::Update(float dt) {
+    // 更新光照系统
+    lightingSystem->Update(dt);
+
     if (waterSurface) {
         waterSurface->Update(dt);
     }
@@ -121,4 +146,8 @@ void Renderer::Render() {
 
 Camera& Renderer::GetCamera() const {
     return *camera;
+}
+
+LightingSystem& Renderer::GetLightingSystem() const {
+    return *lightingSystem;
 }

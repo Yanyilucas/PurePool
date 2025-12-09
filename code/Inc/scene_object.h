@@ -36,6 +36,9 @@ public:
     void Render(const Camera& camera, float aspect) override;
     void RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane) override;
 
+    // 设置光照系统
+    void SetLightingSystem(const class LightingSystem* lightingSystem) { lightingSystem_ = lightingSystem; }
+
     // ===== 变换接口 =====
     void SetPosition(const glm::vec3& p);
     void SetRotationEuler(const glm::vec3& eulerDegrees);
@@ -51,6 +54,7 @@ protected:
     const Model* model;  ///< 所属模型资源
     int rootNodeIndex;   ///< 场景图中的根节点索引
     std::unique_ptr<Shader> shader;  ///< 渲染该物体的着色器
+    const class LightingSystem* lightingSystem_ = nullptr;  ///< 光照系统指针
 
     // ===== 变换状态 =====
     glm::vec3 position{ 0.0f, 0.0f, 0.0f };
