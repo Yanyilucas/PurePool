@@ -149,20 +149,7 @@ unsigned int Skybox::loadCubemap(std::vector<std::string> faces)
     for (unsigned int i = 0; i < faces.size(); i++) {
         unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
         if (data) {
-            // 统一处理：所有面都只做Y轴翻转，保持一致性
-            unsigned char* flippedData = new unsigned char[width * height * 3];
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int srcIndex = (y * width + x) * 3;
-                    int dstIndex = ((height - 1 - y) * width + x) * 3;
-                    flippedData[dstIndex] = data[srcIndex];
-                    flippedData[dstIndex + 1] = data[srcIndex + 1];
-                    flippedData[dstIndex + 2] = data[srcIndex + 2];
-                }
-            }
-            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, flippedData);
-            delete[] flippedData;
-            std::cout << "Loaded face " << i << " with Y-flip: " << faces[i] << std::endl;
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
             stbi_image_free(data);
         }
         else {

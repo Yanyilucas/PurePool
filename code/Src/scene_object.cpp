@@ -12,7 +12,7 @@ SceneObject::SceneObject(const Model* model, int rootNodeIndex)
 void SceneObject::Init() {
     shader = std::make_unique<Shader>(
         "../code/Shaders/mesh_pbr.vert",
-        "../code/Shaders/mesh_pbr_enhanced.frag"
+        "../code/Shaders/mesh_pbr.frag"
     );
 }
 
