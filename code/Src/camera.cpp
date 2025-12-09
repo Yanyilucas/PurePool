@@ -47,9 +47,9 @@ void Camera::ProcessKeyboard(Camera_Movement moveType, float deltaTime) {
     if (moveType == RIGHT)
         opts.POSITION += right * velocity;
     if (moveType == UP)
-        opts.POSITION += up * velocity;
+        opts.POSITION += opts.WORLD_UP * velocity;
     if (moveType == DOWN)
-        opts.POSITION -= up * velocity;
+        opts.POSITION -= opts.WORLD_UP * velocity;
 }
 
 void Camera::ProcessMouseMovement(float xoffset, float yoffset) {

@@ -506,6 +506,17 @@ void Model::LoadCameras(const tinygltf::Model& gltf) {
             modelNodes[i].globalTransform[3][1],
             modelNodes[i].globalTransform[3][2]
         );
+
+        // 从变换矩阵提取相机朝向
+        glm::mat4 transform = modelNodes[i].globalTransform;
+        glm::vec3 forward = -glm::normalize(glm::vec3(transform[2])); // glTF相机默认朝向-Z
+
+        // 计算YAW (绕Y轴旋转)
+        info.YAW = glm::degrees(atan2(forward.z, forward.x));
+
+        // 计算PITCH (绕X轴旋转)
+        info.PITCH = glm::degrees(asin(forward.y));
+
         if (gltfCam.type == "perspective") {
             info.FOV = glm::degrees((float)gltfCam.perspective.yfov);
             info.NEAR_PLANE = (float)gltfCam.perspective.znear;
