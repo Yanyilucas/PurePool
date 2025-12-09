@@ -126,16 +126,14 @@ void LightingSystem::LoadLightsFromModel(const Model* model) {
         std::cout << "No lights found in glTF model" << std::endl;
         return;
     }
-
-    const float intensityScale = 0.001f;  // 强度控制系数，大幅降低glTF光源强度
     const auto& modelLights = model->GetLights();
     for (auto light : modelLights) {
-        light.intensity *= intensityScale;  // 应用强度控制
+        light.intensity *= gltf_intensityScale;  // 应用强度控制
         AddLight(light);
         std::cout << "Added light with scaled intensity: " << light.intensity << std::endl;
     }
 
-    std::cout << "Loaded " << modelLights.size() << " lights from glTF model with intensity scale " << intensityScale << std::endl;
+    std::cout << "Loaded " << modelLights.size() << " lights from glTF model with intensity scale " << gltf_intensityScale << std::endl;
 }glm::vec3 LightingSystem::GetMainLightDirection() const {
     // 返回第一个平行光的方向，如果没有则返回默认值
     for (const auto& light : lights_) {

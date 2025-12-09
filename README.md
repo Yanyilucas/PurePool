@@ -1,6 +1,6 @@
 # PurePool
 
-[![C++17](https://img.shields.io/badge/C++-17-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B17)[![OpenGL](https://img.shields.io/badge/OpenGL-4.1-green.svg)](https://www.opengl.org/)[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![C++17](https://img.shields.io/badge/C++-17-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B17) [![OpenGL](https://img.shields.io/badge/OpenGL-4.1-green.svg)](https://www.opengl.org/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > **一个现代OpenGL水面渲染toy project，展示实时反射/折射和PBR材质系统** 🌊
 
@@ -8,7 +8,7 @@
 
 动态效果展示:
 
-![](./README.assets/purepool.gif)
+![purepool](./README.assets/purepool.gif)
 
 ## ✨ 核心亮点
 

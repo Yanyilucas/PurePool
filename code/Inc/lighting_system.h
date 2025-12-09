@@ -92,6 +92,7 @@ private:
     std::vector<Light> lights_;
     EnvironmentLighting environmentLighting_;
     float lightIntensityMultiplier_ = 0.3f;  // 光照强度控制系数
+    float gltf_intensityScale = 0.001f;  // 强度控制系数，大幅降低glTF光源强度
 
     // HDR环境贴图处理
     GLuint LoadHDRTexture(const std::string& path);
