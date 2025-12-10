@@ -289,13 +289,14 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     ReadAttribute("TANGENT", [&](size_t i, const unsigned char* ptr) {
         const float* f = reinterpret_cast<const float*>(ptr);
         vertices[i].Tangent = glm::vec3(f[0], f[1], f[2]);
-
+        vertices[i].Handedness = f[3];
         // f[3] is handedness (ignored for now)
         });
 
     // 计算 bitangent
     for (size_t i = 0; i < vertexCount; i++) {
-        vertices[i].Bitangent = glm::cross(vertices[i].Normal, vertices[i].Tangent);
+        vertices[i].Bitangent = vertices[i].Handedness * glm::cross(vertices[i].Normal, vertices[i].Tangent);
+
     }
 
     // ------------------------------
@@ -555,7 +556,7 @@ void Model::ProcessLightNode(const tinygltf::Model& gltf, int nodeIndex, const g
             auto gltfExtIt = gltf.extensions.find("KHR_lights_punctual");
             if (gltfExtIt != gltf.extensions.end()) {
                 const auto& lightsArray = gltfExtIt->second.Get("lights");
-                if (lightsArray.IsArray() && lightIndex < lightsArray.ArrayLen()) {
+                if (lightsArray.IsArray() && lightIndex >= 0 && lightIndex < lightsArray.ArrayLen()) {
                     const auto& lightData = lightsArray.Get(lightIndex);
 
                     Light light;

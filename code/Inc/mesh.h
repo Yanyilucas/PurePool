@@ -16,6 +16,7 @@ struct Vertex {
     glm::vec3 Tangent;
     glm::vec3 Bitangent;
     glm::vec2 TexCoords2;
+    float Handedness;
 };
 
 
