@@ -94,9 +94,12 @@ void Skybox::Render(const Camera& camera, float aspect)
     glm::mat4 projection = camera.GetProjectionMatrix(aspect);
     glDepthFunc(GL_LEQUAL); // Skybox depth trick
     shader->use();
+
     // Set uniforms: view and projection matrices
-    shader->setMat4("view", glm::mat4(glm::mat3(view))); // remove translation from the view matrix
+    shader->setMat4("view", view);
     shader->setMat4("projection", projection);
+    shader->setVec4("clipPlane", glm::vec4(0.0f)); // 正常渲染时不裁剪
+    shader->setInt("skybox", 0); // 设置纹理单元
 
     glBindVertexArray(skyboxVAO);
     glActiveTexture(GL_TEXTURE0);
@@ -124,9 +127,12 @@ void Skybox::RenderWithClip(const Camera& camera, float aspect, const glm::vec4&
     glm::mat4 projection = camera.GetProjectionMatrix(aspect);
     glDepthFunc(GL_LEQUAL); // Skybox depth trick
     shader->use();
-    shader->setMat4("view", glm::mat4(glm::mat3(view))); // remove translation from the view matrix
+
+    shader->setMat4("view", view);
     shader->setMat4("projection", projection);
     shader->setVec4("clipPlane", clipPlane);
+    shader->setInt("skybox", 0); // 设置纹理单元
+
     glBindVertexArray(skyboxVAO);
     glActiveTexture(GL_TEXTURE0);
 
