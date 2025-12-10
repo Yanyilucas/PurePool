@@ -26,9 +26,9 @@ uniform float normalRippleStrength;  // 控制法线micro-ripples强度
 // Water parameters
 uniform float fresnelPower;
 uniform float deepBoost;
-uniform float eta;                // 水面折射率
-uniform vec3 absorptionCoeff;     //Beer-Lambert 吸收系数
-uniform float inScatteringColor;  //水体自身散射颜色
+uniform float eta;               // 水面折射率
+uniform vec3 absorptionCoeff;    //Beer-Lambert 吸收系数
+uniform vec3 inScatteringColor;  //水体自身散射颜色
 
 // Camera matrices and position
 uniform mat4 view;
