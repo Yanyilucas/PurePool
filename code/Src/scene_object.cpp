@@ -38,7 +38,7 @@ void SceneObject::Render(const Camera& camera, float aspect)
     else {
         // 回退到硬编码光照
         shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.0f, -1.0f, -0.5f)));
-        shader->setVec3("lightColor", glm::vec3(1.0f, 1.0f, 1.0f));
+        shader->setVec3("lightColor", glm::vec3(1.0f, 0.0f, 0.0f));
     }
     glm::mat4 instanceM = ComputeModelMatrix();
 

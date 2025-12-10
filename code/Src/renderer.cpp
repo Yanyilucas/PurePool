@@ -42,6 +42,7 @@ void Renderer::Init() {
     reflectionFBO_.Init(FB_WIDTH, FB_HEIGHT);
     refractionFBO_.Init(FB_WIDTH, FB_HEIGHT);
     // Skybox
+    std::cout << "/* message */" << std::endl;
     if (skybox) {
         // 设置环境立方体贴图（如果可用）
         GLuint envCubemap = lightingSystem->GetEnvironmentCubemap();
@@ -49,7 +50,6 @@ void Renderer::Init() {
             skybox->SetEnvironmentCubemap(envCubemap);
         }
         skybox->Init();
-        renderModules.push_back(skybox);
     }
     // Static SceneObjects
     for (auto& module : renderModules) {

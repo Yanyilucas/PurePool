@@ -70,14 +70,14 @@ void LightingSystem::LoadHDREnvironment(const std::string& hdrPath) {
     if (cubemapTexture != 0) {
         environmentLighting_.hasHDREnvironment = true;
         environmentLighting_.environmentMap = cubemapTexture;
-        std::cout << "HDR environment converted to cubemap successfully" << std::endl;
+        // std::cout << "HDR environment converted to cubemap successfully" << std::endl;
 
         // 生成IBL预计算贴图
         GenerateIrradianceMap(cubemapTexture);
         GeneratePrefilterMap(cubemapTexture);
         GenerateBRDFLUT();
 
-        std::cout << "IBL precomputation completed" << std::endl;
+        // std::cout << "IBL precomputation completed" << std::endl;
     }
     else {
         std::cerr << "Failed to convert HDR to cubemap" << std::endl;
@@ -132,11 +132,12 @@ void LightingSystem::LoadLightsFromModel(const Model* model) {
     for (auto light : modelLights) {
         light.intensity *= gltf_intensityScale;  // 应用强度控制
         AddLight(light);
-        std::cout << "Added light with scaled intensity: " << light.intensity << std::endl;
+        // std::cout << "Added light with scaled intensity: " << light.intensity << std::endl;
     }
 
-    std::cout << "Loaded " << modelLights.size() << " lights from glTF model with intensity scale " << gltf_intensityScale << std::endl;
-}glm::vec3 LightingSystem::GetMainLightDirection() const {
+    // std::cout << "Loaded " << modelLights.size() << " lights from glTF model with intensity scale " << gltf_intensityScale << std::endl;
+}
+glm::vec3 LightingSystem::GetMainLightDirection() const {
     // 返回第一个平行光的方向，如果没有则返回默认值
     for (const auto& light : lights_) {
         if (light.type == LightType::DIRECTIONAL) {
@@ -262,7 +263,7 @@ GLuint LightingSystem::CreateCubemap(int width, int height, GLenum internalForma
 }
 
 void LightingSystem::GenerateIrradianceMap(GLuint environmentMap) {
-    std::cout << "Generating irradiance map..." << std::endl;
+    // std::cout << "Generating irradiance map..." << std::endl;
 
     // 创建辐照度图立方体贴图 - 提高分辨率
     environmentLighting_.irradianceMap = CreateCubemap(IRRADIANCE_SIZE, IRRADIANCE_SIZE, GL_RGB16F);
@@ -323,11 +324,11 @@ void LightingSystem::GenerateIrradianceMap(GLuint environmentMap) {
     glDeleteFramebuffers(1, &captureFBO);
     glDeleteRenderbuffers(1, &captureRBO);
 
-    std::cout << "Irradiance map generated successfully" << std::endl;
+    // std::cout << "Irradiance map generated successfully" << std::endl;
 }
 
 void LightingSystem::GeneratePrefilterMap(GLuint environmentMap) {
-    std::cout << "Generating prefilter map..." << std::endl;
+    // std::cout << "Generating prefilter map..." << std::endl;
 
     // 创建预滤波立方体贴图
     environmentLighting_.prefilterMap = CreateCubemap(PREFILTER_SIZE, PREFILTER_SIZE, GL_RGB16F);
@@ -402,11 +403,11 @@ void LightingSystem::GeneratePrefilterMap(GLuint environmentMap) {
     glDeleteFramebuffers(1, &captureFBO);
     glDeleteRenderbuffers(1, &captureRBO);
 
-    std::cout << "Prefilter map generated successfully" << std::endl;
+    // std::cout << "Prefilter map generated successfully" << std::endl;
 }
 
 void LightingSystem::GenerateBRDFLUT() {
-    std::cout << "Generating BRDF LUT..." << std::endl;
+    // std::cout << "Generating BRDF LUT..." << std::endl;
 
     // 创建2D纹理用于BRDF LUT
     glGenTextures(1, &environmentLighting_.brdfLUT);
@@ -448,7 +449,7 @@ void LightingSystem::GenerateBRDFLUT() {
     glDeleteFramebuffers(1, &captureFBO);
     glDeleteRenderbuffers(1, &captureRBO);
 
-    std::cout << "BRDF LUT generated successfully" << std::endl;
+    // std::cout << "BRDF LUT generated successfully" << std::endl;
 }
 
 void LightingSystem::RenderCube() {
@@ -553,7 +554,7 @@ void LightingSystem::RenderQuad() {
 }
 
 GLuint LightingSystem::ConvertHDRToCubemap(GLuint hdrTexture) {
-    std::cout << "Converting HDR equirectangular to cubemap using GPU..." << std::endl;
+    // std::cout << "Converting HDR equirectangular to cubemap using GPU..." << std::endl;
 
     // 创建高分辨率立方体贴图纹理
     GLuint cubemapTexture = CreateCubemap(CUBEMAP_SIZE, CUBEMAP_SIZE, GL_RGB16F);
