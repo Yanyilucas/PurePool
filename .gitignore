@@ -6,10 +6,15 @@ resources/*
 !resources/blender/**
 !resources/water/
 !resources/water/**
+!resources/hdr/
+!resources/hdr/**
 
 # C++ GitIgnore
 .vscode/*
 build/*
+
+# Github
+.github/
 
 # Prerequisites
 *.d
