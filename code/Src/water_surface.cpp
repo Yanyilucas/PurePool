@@ -16,8 +16,6 @@ void WaterSurface::Init() {
 
     if (!dudvMap_.LoadFromFile("../resources/water/water_dudv.png", false))
         std::cerr << "[WaterSurface] failed to load dudv map." << std::endl;
-    if (!normalMap_.LoadFromFile("../resources/water/water_normal.png", false))
-        std::cerr << "[WaterSurface] failed to load normal map." << std::endl;
 
     ComputeClipPlanes();
 }
@@ -81,10 +79,6 @@ void WaterSurface::Render(const Camera& camera, float aspect)
     // 3: dudv
     dudvMap_.Bind(3);
     shader->setInt("dudvMap", 3);
-
-    // 4: normal map (tangent‑space)
-    normalMap_.Bind(4);
-    shader->setInt("normalMap", 4);
 
     // --- Render mesh ---
     // SceneObject 带有 mesh 渲染逻辑，直接复用：

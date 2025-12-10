@@ -28,7 +28,6 @@ private:
 
     // 波纹扰动资源
     Texture2D dudvMap_;
-    Texture2D normalMap_;
 
     // 来自 renderer 的纹理（不是自己生成）
     GLuint reflectionTex_ = 0;

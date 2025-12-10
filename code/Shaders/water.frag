@@ -17,7 +17,6 @@ uniform sampler2D refractionTex;
 uniform sampler2D refractionDepthTex;
 // Distortion maps
 uniform sampler2D dudvMap;
-uniform sampler2D normalMap;
 // Time and wave parameters
 uniform float time;
 uniform float dudvOffset;
@@ -44,21 +43,14 @@ float LinearizeDepth(float depth, vec2 nearFar)
 
 void main()
 {
-    //* Build TBN VI
+    //* Simple geometric normal for liminal indoor pool
     // ------------------------------
-    vec3 T = normalize(vTangent);
-    vec3 B = normalize(vBitangent);
-    vec3 Ngeo = normalize(vNormal);
-    mat3 TBN = mat3(T, B, Ngeo);
     vec3 V = normalize(cameraPos.xyz - WorldPos);
     vec3 I = -V;
 
-    // Sample normal map (micro-surface detail, model-space UV)
-    vec3 nSample = texture(normalMap, TexCoords * 8.0).xyz;  // 8× tiling for fine waves
-    nSample = nSample * 2.0 - 1.0;
-
-    // Final shading normal
-    vec3 N = normalize(TBN * nSample);
+    // Use smooth geometric normal for clean reflections
+    // Add very subtle perturbation from DUDV for micro-ripples only
+    vec3 N = normalize(vNormal);
 
     //* 采样DUDV贴图获取扰动
     // ------------------------------
