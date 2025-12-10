@@ -69,7 +69,7 @@ void Skybox::Init()
         std::cout << "Skybox using JPG cubemap (fallback), texture ID: " << cubemapTexture << std::endl;
     }
     else {
-        std::cout << "Skybox using HDR environment cubemap, texture ID: " << cubemapTexture << std::endl;
+        // std::cout << "Skybox using HDR environment cubemap, texture ID: " << cubemapTexture << std::endl;
     }
     // Setup skybox VAO/VBO
     glGenVertexArrays(1, &skyboxVAO);

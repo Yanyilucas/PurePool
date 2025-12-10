@@ -50,6 +50,7 @@ App::App(int width, int height, const char* title) : SCR_WIDTH(width), SCR_HEIGH
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);  // FPS 模式锁住鼠标
     // print versions
     // --------------
+    std::cout << "--------------------------" << std::endl;
     std::cout << "OpenGL Version: " << glGetString(GL_VERSION) << std::endl;
     std::cout << "GLSL Version: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
     std::cout << "GLFW Version: " << glfwGetVersionString() << std::endl;

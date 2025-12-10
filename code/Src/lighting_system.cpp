@@ -623,7 +623,7 @@ GLuint LightingSystem::ConvertHDRToCubemap(GLuint hdrTexture) {
     glDeleteFramebuffers(1, &captureFBO);
     glDeleteRenderbuffers(1, &captureRBO);
 
-    std::cout << "HDR to cubemap conversion completed using GPU, texture ID: " << cubemapTexture << std::endl;
+    // std::cout << "HDR to cubemap conversion completed using GPU, texture ID: " << cubemapTexture << std::endl;
 
 
     return cubemapTexture;
