@@ -45,6 +45,7 @@ private:
     float dudvOffset_ = 0.0f;
     float waveSpeed_ = 0.05f;
     float waveStrength_ = 0.02f;
+    float normalRippleStrength_ = 0.004f;  // liminal pool微涟漪强度
 
     // 水体光学参数（可选扩展）
     const float eta_ = 1.333f; // 水的折射率

@@ -21,6 +21,7 @@ uniform sampler2D dudvMap;
 uniform float time;
 uniform float dudvOffset;
 uniform float waveStrength;
+uniform float normalRippleStrength;  // 控制法线micro-ripples强度
 
 // Water parameters
 uniform float fresnelPower;
@@ -48,10 +49,6 @@ void main()
     vec3 V = normalize(cameraPos.xyz - WorldPos);
     vec3 I = -V;
 
-    // Use smooth geometric normal for clean reflections
-    // Add very subtle perturbation from DUDV for micro-ripples only
-    vec3 N = normalize(vNormal);
-
     //* 采样DUDV贴图获取扰动
     // ------------------------------
     // 真实相机 NDC
@@ -62,6 +59,14 @@ void main()
     vec2 dudvSample2 = texture(dudvMap, uvReal * 1.35 - vec2(time * 0.02, -time * 0.04)).rg;
     vec2 dudv = (dudvSample1 + dudvSample2) * 0.5;
     dudv = dudv * 2.0 - 1.0;
+
+    // Create subtle normal perturbation for micro-ripples
+    // Use controlled scale to maintain liminal pool tranquility
+    vec3 baseNormal = normalize(vNormal);
+    vec3 tangentPerturbation = vec3(dudv.x, 0.0, dudv.y) * normalRippleStrength;
+    vec3 N = normalize(baseNormal + tangentPerturbation);
+
+    // Scale DUDV for UV distortion (separate control)
     dudv *= waveStrength;
     // 用物理折射方向调节折射扰动强度
     vec3 refractedDir = refract(I, N, 1.0 / eta);
