@@ -49,10 +49,10 @@ private:
 
     // 水体光学参数（可选扩展）
     const float eta_ = 1.333f; // 水的折射率
-    const float fresnelPower_ = 4.0f; // Fresnel 指数
-    const glm::vec3 absorptionCoeff_ = glm::vec3(0.10f, 0.12f, 0.20f);
-    const glm::vec3 inScatteringColor_ = glm::vec3(0.05f, 0.15f, 0.60f);
-    const float deepBoost_ = 1.1f;
+    const float fresnelPower_ = 2.5f; // Fresnel 指数
+    const glm::vec3 absorptionCoeff_ = glm::vec3(0.03f, 0.05f, 0.09f);
+    const glm::vec3 inScatteringColor_ = glm::vec3(0.03f, 0.08f, 0.15f);
+    const float deepBoost_ = 0.95f;
 
     const class LightingSystem* lightingSystem_ = nullptr;  ///< 光照系统指针
 };

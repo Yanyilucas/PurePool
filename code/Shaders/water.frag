@@ -105,9 +105,6 @@ void main()
     vec3 finalRefraction =
         refractionColor * transmittance + inScatteringColor * (1.0 - transmittance);
 
-    //DEBUG: 仅显示反射颜色
-    // FragColor = vec4(reflectionColor, 1.0);
-    // return;
     //* Fresnel混合反射和折射颜色
     // ------------------------------
     vec3 finalColor = mix(finalRefraction, reflectionColor, fresnelFactor);
