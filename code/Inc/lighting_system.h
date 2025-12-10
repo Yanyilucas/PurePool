@@ -40,6 +40,11 @@ struct EnvironmentLighting {
     glm::vec3 ambientColor = glm::vec3(0.03f);
     float ambientIntensity = 1.0f;
 
+    // IBL强度控制参数
+    float iblIntensity = 1.0f;        // IBL整体强度倍数
+    float diffuseIntensity = 1.0f;    // 漫反射IBL强度
+    float specularIntensity = 1.0f;   // 镜面反射IBL强度
+
     // HDR环境贴图相关
     bool hasHDREnvironment = false;
     GLuint environmentMap = 0;
@@ -84,6 +89,16 @@ public:
     // 设置光源强度倍数
     void SetLightIntensityMultiplier(float multiplier) { lightIntensityMultiplier_ = multiplier; }
     float GetLightIntensityMultiplier() const { return lightIntensityMultiplier_; }
+
+    // IBL强度控制方法
+    void SetIBLIntensity(float intensity) { environmentLighting_.iblIntensity = intensity; }
+    void SetDiffuseIBLIntensity(float intensity) { environmentLighting_.diffuseIntensity = intensity; }
+    void SetSpecularIBLIntensity(float intensity) { environmentLighting_.specularIntensity = intensity; }
+    float GetIBLIntensity() const { return environmentLighting_.iblIntensity; }
+
+    // 环境光强度控制
+    void SetAmbientIntensity(float intensity) { environmentLighting_.ambientIntensity = intensity; }
+    float GetAmbientIntensity() const { return environmentLighting_.ambientIntensity; }
 
     // 获取环境立方体贴图
     GLuint GetEnvironmentCubemap() const { return environmentLighting_.environmentMap; }

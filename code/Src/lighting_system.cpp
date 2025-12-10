@@ -10,8 +10,10 @@
 #include <algorithm>
 #include <glm/glm.hpp>
 
-// 常量定义
-const int CUBEMAP_SIZE = 512;
+// 常量定义 - 提高分辨率以改善画质
+const int CUBEMAP_SIZE = 1024;  // 从512提升到1024
+const int IRRADIANCE_SIZE = 64; // 辐照度图分辨率
+const int PREFILTER_SIZE = 256; // 预滤波图分辨率
 
 LightingSystem::LightingSystem() {
 }
@@ -192,6 +194,11 @@ void LightingSystem::BindLightingToShader(Shader& shader, const glm::vec3& camer
 
         shader.setInt("hasIBL", 1);
 
+        // 设置IBL强度参数
+        shader.setFloat("iblIntensity", environmentLighting_.iblIntensity);
+        shader.setFloat("diffuseIBLIntensity", environmentLighting_.diffuseIntensity);
+        shader.setFloat("specularIBLIntensity", environmentLighting_.specularIntensity);
+
         // 绑定IBL纹理到纹理单元
         glActiveTexture(GL_TEXTURE10);
         glBindTexture(GL_TEXTURE_CUBE_MAP, environmentLighting_.irradianceMap);
@@ -237,8 +244,19 @@ GLuint LightingSystem::CreateCubemap(int width, int height, GLenum internalForma
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    // 根据纹理尺寸选择适合的过滤方式
+    if (width > 256) {
+        // 高分辨率纹理使用mipmap过滤
+        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+    }
+    else {
+        // 低分辨率纹理使用线性过滤
+        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    }
 
     return textureID;
 }
@@ -246,8 +264,8 @@ GLuint LightingSystem::CreateCubemap(int width, int height, GLenum internalForma
 void LightingSystem::GenerateIrradianceMap(GLuint environmentMap) {
     std::cout << "Generating irradiance map..." << std::endl;
 
-    // 创建辐照度图立方体贴图
-    environmentLighting_.irradianceMap = CreateCubemap(32, 32, GL_RGB16F);
+    // 创建辐照度图立方体贴图 - 提高分辨率
+    environmentLighting_.irradianceMap = CreateCubemap(IRRADIANCE_SIZE, IRRADIANCE_SIZE, GL_RGB16F);
 
     // 创建和编译辐照度卷积着色器
     Shader irradianceShader("../code/Shaders/cubemap.vert", "../code/Shaders/irradiance_convolution.frag");
@@ -270,7 +288,7 @@ void LightingSystem::GenerateIrradianceMap(GLuint environmentMap) {
 
     glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
     glBindRenderbuffer(GL_RENDERBUFFER, captureRBO);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, 32, 32);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, IRRADIANCE_SIZE, IRRADIANCE_SIZE);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, captureRBO);
 
     // 设置着色器
@@ -280,7 +298,7 @@ void LightingSystem::GenerateIrradianceMap(GLuint environmentMap) {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, environmentMap);
 
-    glViewport(0, 0, 32, 32); // 不要忘记配置视口到立方体贴图的尺寸
+    glViewport(0, 0, IRRADIANCE_SIZE, IRRADIANCE_SIZE); // 配置视口到辐照度图尺寸
     glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
     for (unsigned int i = 0; i < 6; ++i)
     {
@@ -312,7 +330,7 @@ void LightingSystem::GeneratePrefilterMap(GLuint environmentMap) {
     std::cout << "Generating prefilter map..." << std::endl;
 
     // 创建预滤波立方体贴图
-    environmentLighting_.prefilterMap = CreateCubemap(128, 128, GL_RGB16F);
+    environmentLighting_.prefilterMap = CreateCubemap(PREFILTER_SIZE, PREFILTER_SIZE, GL_RGB16F);
     glBindTexture(GL_TEXTURE_CUBE_MAP, environmentLighting_.prefilterMap);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
@@ -338,7 +356,7 @@ void LightingSystem::GeneratePrefilterMap(GLuint environmentMap) {
 
     glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
     glBindRenderbuffer(GL_RENDERBUFFER, captureRBO);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, 128, 128);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, PREFILTER_SIZE, PREFILTER_SIZE);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, captureRBO);
 
     prefilterShader.use();
@@ -352,8 +370,8 @@ void LightingSystem::GeneratePrefilterMap(GLuint environmentMap) {
     for (unsigned int mip = 0; mip < maxMipLevels; ++mip)
     {
         // 根据mip级别调整帧缓冲尺寸
-        unsigned int mipWidth = static_cast<unsigned int>(128 * std::pow(0.5, mip));
-        unsigned int mipHeight = static_cast<unsigned int>(128 * std::pow(0.5, mip));
+        unsigned int mipWidth = static_cast<unsigned int>(PREFILTER_SIZE * std::pow(0.5, mip));
+        unsigned int mipHeight = static_cast<unsigned int>(PREFILTER_SIZE * std::pow(0.5, mip));
         glBindRenderbuffer(GL_RENDERBUFFER, captureRBO);
         glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, mipWidth, mipHeight);
         glViewport(0, 0, mipWidth, mipHeight);
@@ -535,107 +553,77 @@ void LightingSystem::RenderQuad() {
 }
 
 GLuint LightingSystem::ConvertHDRToCubemap(GLuint hdrTexture) {
-    // 这是一个简化的实现，创建一个基于HDR纹理采样的立方体贴图
-    // 在更完整的实现中，这需要使用专门的着色器来正确投影HDR到立方体面
+    std::cout << "Converting HDR equirectangular to cubemap using GPU..." << std::endl;
 
-    const int CUBEMAP_SIZE = 512; // 立方体贴图大小
+    // 创建高分辨率立方体贴图纹理
+    GLuint cubemapTexture = CreateCubemap(CUBEMAP_SIZE, CUBEMAP_SIZE, GL_RGB16F);
 
-    // 创建立方体贴图
-    GLuint cubemapTexture;
-    glGenTextures(1, &cubemapTexture);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
-
-    // 为每个立方体面分配存储空间
-    for (unsigned int i = 0; i < 6; ++i) {
-        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB16F,
-            CUBEMAP_SIZE, CUBEMAP_SIZE, 0, GL_RGB, GL_FLOAT, nullptr);
-    }
-
-    // 设置纹理参数
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    // 简化的HDR到立方体贴图转换
-    // 获取HDR纹理尺寸
-    glBindTexture(GL_TEXTURE_2D, hdrTexture);
-    int hdrWidth, hdrHeight;
-    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &hdrWidth);
-    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &hdrHeight);
-
-    // 简单的CPU端处理：读取HDR纹理数据
-    std::vector<float> hdrData(hdrWidth * hdrHeight * 3);
-    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGB, GL_FLOAT, hdrData.data());
-
-    // 为每个立方体面生成正确的球面投影数据
-    std::vector<float> faceData(CUBEMAP_SIZE * CUBEMAP_SIZE * 3);
-
-    // 修正的立方体面方向向量，确保与OpenGL标准一致
-    glm::vec3 faceDirections[6][3] = {
-        // +X face (right) - GL_TEXTURE_CUBE_MAP_POSITIVE_X
-        {glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, -1.0f, 0.0f)},
-        // -X face (left) - GL_TEXTURE_CUBE_MAP_NEGATIVE_X  
-        {glm::vec3(-1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, -1.0f, 0.0f)},
-        // +Y face (top) - GL_TEXTURE_CUBE_MAP_POSITIVE_Y
-        {glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f)},
-        // -Y face (bottom) - GL_TEXTURE_CUBE_MAP_NEGATIVE_Y
-        {glm::vec3(0.0f, -1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f)},
-        // +Z face (front) - GL_TEXTURE_CUBE_MAP_POSITIVE_Z
-        {glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f)},
-        // -Z face (back) - GL_TEXTURE_CUBE_MAP_NEGATIVE_Z
-        {glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(-1.0f, 0.0f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f)}
+    // 设置投影和视图矩阵
+    glm::mat4 captureProjection = glm::perspective(glm::radians(90.0f), 1.0f, 0.1f, 10.0f);
+    glm::mat4 captureViews[] = {
+        glm::lookAt(glm::vec3(0.0f), glm::vec3(1.0f,  0.0f,  0.0f), glm::vec3(0.0f, -1.0f,  0.0f)), // +X
+        glm::lookAt(glm::vec3(0.0f), glm::vec3(-1.0f, 0.0f,  0.0f), glm::vec3(0.0f, -1.0f,  0.0f)), // -X
+        glm::lookAt(glm::vec3(0.0f), glm::vec3(0.0f,  1.0f,  0.0f), glm::vec3(0.0f,  0.0f,  1.0f)), // +Y
+        glm::lookAt(glm::vec3(0.0f), glm::vec3(0.0f, -1.0f,  0.0f), glm::vec3(0.0f,  0.0f, -1.0f)), // -Y
+        glm::lookAt(glm::vec3(0.0f), glm::vec3(0.0f,  0.0f,  1.0f), glm::vec3(0.0f, -1.0f,  0.0f)), // +Z
+        glm::lookAt(glm::vec3(0.0f), glm::vec3(0.0f,  0.0f, -1.0f), glm::vec3(0.0f, -1.0f,  0.0f))  // -Z
     };
 
-    for (int face = 0; face < 6; ++face) {
-        glm::vec3 normal = faceDirections[face][0];
-        glm::vec3 tangent = faceDirections[face][1];
-        glm::vec3 bitangent = faceDirections[face][2];
+    // 创建和编译equirectangular到cubemap的着色器
+    Shader equirectangularToCubemapShader("../code/Shaders/cubemap.vert", "../code/Shaders/equirectangular_to_cubemap.frag");
 
-        for (int y = 0; y < CUBEMAP_SIZE; ++y) {
-            for (int x = 0; x < CUBEMAP_SIZE; ++x) {
-                // 计算立方体面上的纹理坐标 [-1, 1]
-                float u = (2.0f * x / (CUBEMAP_SIZE - 1)) - 1.0f;
-                float v = (2.0f * y / (CUBEMAP_SIZE - 1)) - 1.0f; // 不翻转，保持与JPG一致
+    // 创建帧缓冲
+    GLuint captureFBO, captureRBO;
+    glGenFramebuffers(1, &captureFBO);
+    glGenRenderbuffers(1, &captureRBO);
 
-                // 计算3D方向向量
-                glm::vec3 direction = glm::normalize(normal + u * tangent + v * bitangent);
+    glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
+    glBindRenderbuffer(GL_RENDERBUFFER, captureRBO);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, CUBEMAP_SIZE, CUBEMAP_SIZE);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, captureRBO);
 
-                // 将方向向量转换为球面坐标
-                float phi = atan2(direction.z, direction.x);     // 方位角 [-π, π]
-                float theta = acos(std::max(-1.0f, std::min(1.0f, direction.y))); // 极角 [0, π]
+    // 设置着色器uniform
+    equirectangularToCubemapShader.use();
+    equirectangularToCubemapShader.setInt("equirectangularMap", 0);
+    equirectangularToCubemapShader.setMat4("projection", captureProjection);
 
-                // 转换为HDR纹理坐标 [0, 1]
-                float hdrU = (phi + M_PI) / (2.0f * M_PI);       // [0, 1]
-                float hdrV = theta / M_PI;                        // [0, 1]
+    // 绑定HDR纹理
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, hdrTexture);
 
-                // 在HDR纹理中采样，应用Y轴翻转以匹配JPG立方体贴图
-                int hdrX = (int)(hdrU * (hdrWidth - 1));
-                int hdrY = (int)((1.0f - hdrV) * (hdrHeight - 1)); // Y轴翻转
+    glViewport(0, 0, CUBEMAP_SIZE, CUBEMAP_SIZE);
+    glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
 
-                // 确保坐标在有效范围内
-                hdrX = std::max(0, std::min(hdrWidth - 1, hdrX));
-                hdrY = std::max(0, std::min(hdrHeight - 1, hdrY));
+    // 为每个立方体面渲染
+    for (unsigned int i = 0; i < 6; ++i) {
+        equirectangularToCubemapShader.setMat4("view", captureViews[i]);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+            GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, cubemapTexture, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-                int hdrIndex = (hdrY * hdrWidth + hdrX) * 3;
-                int faceIndex = (y * CUBEMAP_SIZE + x) * 3;
-
-                // 复制RGB数据并应用色调映射
-                for (int c = 0; c < 3; ++c) {
-                    float color = hdrData[hdrIndex + c];
-                    // 改进的色调映射，保持更多细节
-                    faceData[faceIndex + c] = color / (1.0f + color * 0.5f);
-                }
-            }
-        }
-
-        // 上传到立方体贴图的对应面
-        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGB16F,
-            CUBEMAP_SIZE, CUBEMAP_SIZE, 0, GL_RGB, GL_FLOAT, faceData.data());
+        RenderCube(); // 渲染立方体几何
     }
 
-    std::cout << "HDR to cubemap conversion completed, texture ID: " << cubemapTexture << std::endl;
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    // 生成mipmap以改善质量
+    glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
+    glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+
+    // 重置视口
+    GLFWwindow* win = glfwGetCurrentContext();
+    if (win) {
+        int width, height;
+        glfwGetFramebufferSize(win, &width, &height);
+        glViewport(0, 0, width, height);
+    }
+
+    // 清理资源
+    glDeleteFramebuffers(1, &captureFBO);
+    glDeleteRenderbuffers(1, &captureRBO);
+
+    std::cout << "HDR to cubemap conversion completed using GPU, texture ID: " << cubemapTexture << std::endl;
+
 
     return cubemapTexture;
 }

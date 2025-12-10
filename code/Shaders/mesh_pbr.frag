@@ -73,6 +73,11 @@ uniform samplerCube prefilterMap;
 uniform sampler2D brdfLUT;
 uniform int hasIBL;
 
+// IBL强度控制
+uniform float iblIntensity;
+uniform float diffuseIBLIntensity;
+uniform float specularIBLIntensity;
+
 // 纹理变换函数
 vec2 ApplyTexTransform(vec2 uv, int hasTransform, vec2 offset, vec2 scale, float rotation)
 {
@@ -300,7 +305,7 @@ void main()
 
         // 漫反射辐照度
         vec3 irradiance = texture(irradianceMap, worldNormal).rgb;
-        vec3 diffuse = irradiance * baseColor;
+        vec3 diffuse = irradiance * baseColor * diffuseIBLIntensity;
 
         // 镜面反射预滤波
         vec3 R = reflect(-V, worldNormal);
@@ -309,9 +314,9 @@ void main()
 
         // BRDF积分查找
         vec2 brdf = texture(brdfLUT, vec2(max(dot(worldNormal, V), 0.0), roughness)).rg;
-        vec3 specular = prefilteredColor * (F * brdf.x + brdf.y);
+        vec3 specular = prefilteredColor * (F * brdf.x + brdf.y) * specularIBLIntensity;
 
-        ambient = (kD * diffuse + specular);
+        ambient = (kD * diffuse + specular) * iblIntensity;
     }
     else
     {
