@@ -29,7 +29,7 @@ private:
     std::shared_ptr<Model> model;
     std::unique_ptr<LightingSystem> lightingSystem;
 
-    std::vector<std::shared_ptr<IRenderable>> renderModules;
+    std::vector<std::shared_ptr<SceneObject>> renderModules;
     std::shared_ptr<Skybox> skybox;
     std::shared_ptr<WaterSurface> waterSurface;
 

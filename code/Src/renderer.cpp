@@ -54,7 +54,7 @@ void Renderer::Init() {
     for (auto& module : renderModules) {
         module->Init();
         // 如果是SceneObject，设置光照系统
-        if (auto sceneObj = std::dynamic_pointer_cast<SceneObject>(module)) {
+        if (SceneObject* sceneObj = dynamic_cast<SceneObject*>(module.get())) {
             sceneObj->SetLightingSystem(lightingSystem.get());
         }
     }
@@ -107,7 +107,7 @@ void Renderer::Render() {
     glm::vec4 clipUp = waterSurface->GetReflectionClipPlane();
 
     // Skybox
-    skybox->RenderWithClip(reflectedCam, aspect, clipUp);
+    skybox->Render(reflectedCam, aspect);
 
     // All SceneObjects (except water)
     for (auto& obj : renderModules) {
@@ -120,7 +120,7 @@ void Renderer::Render() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glm::vec4 clipDown = waterSurface->GetRefractionClipPlane();
 
-    skybox->RenderWithClip(*camera, aspect, clipDown);
+    skybox->Render(*camera, aspect);
 
     for (auto& obj : renderModules) {
         obj->RenderWithClip(*camera, aspect, clipDown);
