@@ -11,6 +11,7 @@ Renderer::Renderer(int width, int height)
 
     // 初始化光照系统
     lightingSystem = std::make_unique<LightingSystem>();
+    shadowSystem = std::make_unique<ShadowSystem>();
 
     /*more render modules can be added here*/
     skybox = std::make_shared<Skybox>();
@@ -32,12 +33,13 @@ void Renderer::Init() {
 
     // 初始化光照系统
     lightingSystem->Init();
-
     // 加载HDR环境贴图
     lightingSystem->LoadHDREnvironment("../resources/hdr/fog-moon_2K.hdr");
-
     // 从模型加载光源
     lightingSystem->LoadLightsFromModel(model.get());
+
+    // 初始化阴影系统
+    shadowSystem->Init();
 
     reflectionFBO_.Init(FB_WIDTH, FB_HEIGHT);
     refractionFBO_.Init(FB_WIDTH, FB_HEIGHT);
@@ -74,6 +76,8 @@ void Renderer::Init() {
 void Renderer::Update(float dt) {
     // 更新光照系统
     lightingSystem->Update(dt);
+    //TODO: 更新阴影系统
+    shadowSystem->Update(lightingSystem.get(), glm::vec3(0.0f), 50.0f);
 
     if (waterSurface) {
         waterSurface->Update(dt);
@@ -97,6 +101,8 @@ void Renderer::Update(float dt) {
 
 void Renderer::Render() {
     float aspect = static_cast<float>(FB_WIDTH) / static_cast<float>(FB_HEIGHT);
+    // --------- Shadow Pass ---------
+    shadowSystem->Render(renderModules);
     // --------- Reflection Pass ---------
     glEnable(GL_CLIP_DISTANCE0);
     reflectionFBO_.Bind();
@@ -107,7 +113,7 @@ void Renderer::Render() {
     glm::vec4 clipUp = waterSurface->GetReflectionClipPlane();
 
     // Skybox
-    skybox->RenderWithClip(reflectedCam, aspect, clipUp);
+    skybox->Render(reflectedCam, aspect);
 
     // All SceneObjects (except water)
     for (auto& obj : renderModules) {
@@ -120,7 +126,7 @@ void Renderer::Render() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glm::vec4 clipDown = waterSurface->GetRefractionClipPlane();
 
-    skybox->RenderWithClip(*camera, aspect, clipDown);
+    skybox->Render(*camera, aspect);
 
     for (auto& obj : renderModules) {
         obj->RenderWithClip(*camera, aspect, clipDown);

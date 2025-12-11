@@ -34,7 +34,10 @@ public:
     void Init() override;
     void Update(float dt) override;
     void Render(const Camera& camera, float aspect) override;
-    void RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane) override;
+
+    // 额外的渲染接口
+    void RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane);
+    void RenderShadow(const Shader& shadowShader);
 
     // 设置光照系统
     void SetLightingSystem(const class LightingSystem* lightingSystem) { lightingSystem_ = lightingSystem; }

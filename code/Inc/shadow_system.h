@@ -6,7 +6,7 @@
 
 class Shader;
 class LightingSystem;
-
+class SceneObject;
 class ShadowSystem {
 public:
     ShadowSystem(int shadowMapSize = 2048);
@@ -20,10 +20,7 @@ public:
 
     void Init();
     void Update(const LightingSystem* lightingSystem, const glm::vec3& sceneCenter, float sceneRadius);
-
-    // 开始/结束阴影渲染
-    void BeginShadowPass();
-    void EndShadowPass();
+    void Render(const std::vector<std::shared_ptr<SceneObject>>& renderables);
 
     // 绑定阴影资源到着色器
     void BindShadowToShader(Shader& shader) const;
@@ -46,6 +43,7 @@ private:
     GLuint shadowFBO_ = 0;
     GLuint shadowMap_ = 0;
     int shadowMapSize_;
+    std::unique_ptr<Shader> shader_;
 
     // 光空间变换
     glm::mat4 lightSpaceMatrix_;
@@ -61,6 +59,10 @@ private:
 
     // 计算光空间矩阵
     void UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter, float sceneRadius);
+
+    // 开始/结束阴影渲染
+    void BeginShadowPass();
+    void EndShadowPass();
 
     // 资源管理
     void CreateShadowMap();

@@ -121,12 +121,6 @@ void Skybox::Render(const Camera& camera, float aspect)
     glDepthFunc(GL_LESS);
 }
 
-void Skybox::RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane)
-{
-    // Skybox 位于无穷远处，裁剪平面对其无效，直接调用普通渲染函数
-    Render(camera, aspect);
-}
-
 unsigned int Skybox::loadCubemap(std::vector<std::string> faces)
 {
     unsigned int textureID;

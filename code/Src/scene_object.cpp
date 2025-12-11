@@ -69,6 +69,10 @@ void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::
     RenderNode(rootNodeIndex, instanceM);
 }
 
+void SceneObject::RenderShadow(const Shader& shadowShader) {
+    //TODO :尚未实现阴影
+}
+
 void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
     const ModelNode& node = model->GetModelNodes()[nodeIndex];
     glm::mat4 globalXform = parentTransform * node.localTransform;

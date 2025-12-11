@@ -16,7 +16,6 @@ public:
     void Init() override;
     void Update(float dt) override;
     void Render(const Camera& camera, float aspect) override;
-    void RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane) override;
 
     // 设置环境立方体贴图
     void SetEnvironmentCubemap(unsigned int cubemap) {

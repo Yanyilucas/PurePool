@@ -45,6 +45,8 @@ void LightingSystem::Init() {
     environmentLighting_.ambientColor = glm::vec3(0.02f, 0.02f, 0.02f);
     environmentLighting_.ambientIntensity = 0.5f;  // 降低环境光强度
 
+    // FIXME:这里的默认主光源应该从gltf模型中加载,暂时保留下面的硬编码
+
     // 添加默认主光源（太阳光）
     Light mainLight;
     mainLight.type = LightType::DIRECTIONAL;

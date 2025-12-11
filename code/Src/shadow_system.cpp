@@ -1,5 +1,6 @@
 #include "shadow_system.h"
 #include "lighting_system.h"
+#include "scene_object.h"
 #include "shader.h"
 #include <iostream>
 #include <algorithm>
@@ -57,6 +58,7 @@ ShadowSystem& ShadowSystem::operator=(ShadowSystem&& other) noexcept {
 
 void ShadowSystem::Init() {
     CreateShadowMap();
+    shader_ = std::make_unique<Shader>("shaders/shadow.vert", "shaders/shadow.frag");
     std::cout << "ShadowSystem initialized with " << shadowMapSize_ << "x" << shadowMapSize_ << " shadow map" << std::endl;
 }
 
@@ -83,6 +85,20 @@ void ShadowSystem::Update(const LightingSystem* lightingSystem, const glm::vec3&
     if (!hasValidLight_) {
         std::cout << "Warning: No directional light found for shadow casting" << std::endl;
     }
+}
+
+void ShadowSystem::Render(const std::vector<std::shared_ptr<SceneObject>>& renderables) {
+    if (!hasValidLight_) {
+        return;
+    }
+    BeginShadowPass();
+    shader_->use();
+    shader_->setMat4("lightSpaceMatrix", lightSpaceMatrix_);
+    for (const auto& obj : renderables) {
+        //TODO: 阴影渲染
+        obj->RenderShadow(*shader_);
+    }
+    EndShadowPass();
 }
 
 void ShadowSystem::BeginShadowPass() {
