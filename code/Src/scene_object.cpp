@@ -43,11 +43,6 @@ void SceneObject::Render(const Camera& camera, float aspect)
         lightingSystem_->BindLightingToShader(*shader, glm::vec3(cameraPos));
     }
 
-    // 绑定阴影信息
-    if (shadowSystem_) {
-        shadowSystem_->BindShadowToShader(*shader);
-    }
-
     // 绑定阴影资源
     if (shadowSystem_) {
         shadowSystem_->BindShadowToShader(*shader);
