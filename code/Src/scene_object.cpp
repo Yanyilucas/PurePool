@@ -54,7 +54,16 @@ void SceneObject::Render(const Camera& camera, float aspect)
     }
     glm::mat4 instanceM = ComputeModelMatrix();
 
-    RenderNode(rootNodeIndex, instanceM);
+    const ModelNode& node = model->GetModelNodes()[rootNodeIndex];
+    glm::mat4 globalXform = instanceM * node.localTransform;
+    //渲染该节点的 Mesh（如果有的话）
+    if (node.meshIndex >= 0) {
+        const auto& mesh = model->GetMeshes()[node.meshIndex];
+        const PBRMaterial& material = model->GetMaterials()[mesh->GetMaterialIndex()];
+        shader->setMat4("model", globalXform);
+        shader->SetMaterial(material, *model);
+        mesh->Draw();
+    }
 }
 
 void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane)
@@ -71,24 +80,14 @@ void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::
     if (lightingSystem_) {
         lightingSystem_->BindLightingToShader(*shader, camera.GetPosition());
     }
-
-    // 绑定阴影信息（反射pass不需要阴影，折射pass需要）
-    if (shadowSystem_) {
-        shadowSystem_->BindShadowToShader(*shader);
-    }
-
     // 绑定阴影资源
     if (shadowSystem_) {
         shadowSystem_->BindShadowToShader(*shader);
     }
     glm::mat4 instanceM = ComputeModelMatrix();
 
-    RenderNode(rootNodeIndex, instanceM);
-}
-
-void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
-    const ModelNode& node = model->GetModelNodes()[nodeIndex];
-    glm::mat4 globalXform = parentTransform * node.localTransform;
+    const ModelNode& node = model->GetModelNodes()[rootNodeIndex];
+    glm::mat4 globalXform = instanceM * node.localTransform;
     //渲染该节点的 Mesh（如果有的话）
     if (node.meshIndex >= 0) {
         const auto& mesh = model->GetMeshes()[node.meshIndex];
@@ -97,13 +96,31 @@ void SceneObject::RenderNode(int nodeIndex, const glm::mat4& parentTransform) {
         shader->SetMaterial(material, *model);
         mesh->Draw();
     }
-
-    // 不需要递归渲染子节点
-    // for (int childIndex : node.children) {
-    //     RenderNode(childIndex, globalXform);
-    // }
 }
 
+void SceneObject::RenderShadowDepth() {
+    if (!shadowShader || !shadowSystem_) {
+        return;
+    }
+
+    shadowShader->use();
+
+    // 绑定光空间矩阵
+    shadowShader->setMat4("lightSpaceMatrix", shadowSystem_->GetLightSpaceMatrix());
+
+    // 计算模型矩阵
+    glm::mat4 instanceM = ComputeModelMatrix();
+
+    const ModelNode& node = model->GetModelNodes()[rootNodeIndex];
+    glm::mat4 globalXform = instanceM * node.localTransform;
+
+    //渲染该节点的 Mesh（如果有的话）- 只渲染几何体到深度缓冲
+    if (node.meshIndex >= 0) {
+        const auto& mesh = model->GetMeshes()[node.meshIndex];
+        shadowShader->setMat4("model", globalXform);
+        mesh->Draw();
+    }
+}
 // ===== 变换相关 =====
 
 void SceneObject::SetPosition(const glm::vec3& p) {
@@ -120,25 +137,6 @@ void SceneObject::SetScale(const glm::vec3& s) {
 
 glm::mat4 SceneObject::GetModelMatrix() const {
     return ComputeModelMatrix();
-}
-
-void SceneObject::RenderShadowDepth() {
-    if (!shadowShader || !shadowSystem_) {
-        // std::cout << "[SceneObject] RenderShadowDepth skipped: shadowShader=" << (shadowShader ? "valid" : "null") 
-        //           << ", shadowSystem=" << (shadowSystem_ ? "valid" : "null") << std::endl;
-        return;
-    }
-
-    shadowShader->use();
-
-    // 绑定光空间矩阵
-    shadowShader->setMat4("lightSpaceMatrix", shadowSystem_->GetLightSpaceMatrix());
-
-    // 计算模型矩阵
-    glm::mat4 instanceM = ComputeModelMatrix();
-
-    // 渲染节点的深度
-    RenderNodeShadowDepth(rootNodeIndex, instanceM);
 }
 
 glm::mat4 SceneObject::ComputeModelMatrix() const {
@@ -159,19 +157,3 @@ glm::mat4 SceneObject::ComputeModelMatrix() const {
     return model;
 }
 
-void SceneObject::RenderNodeShadowDepth(int nodeIndex, const glm::mat4& parentTransform) {
-    const ModelNode& node = model->GetModelNodes()[nodeIndex];
-    glm::mat4 globalXform = parentTransform * node.localTransform;
-
-    //渲染该节点的 Mesh（如果有的话）- 只渲染几何体到深度缓冲
-    if (node.meshIndex >= 0) {
-        const auto& mesh = model->GetMeshes()[node.meshIndex];
-        shadowShader->setMat4("model", globalXform);
-        mesh->Draw();
-    }
-
-    // 不需要递归渲染子节点
-    // for (int childIndex : node.children) {
-    //     RenderNodeShadowDepth(childIndex, globalXform);
-    // }
-}

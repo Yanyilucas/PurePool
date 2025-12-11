@@ -77,7 +77,4 @@ protected:
 
     // ===== 内部工具函数 =====
     glm::mat4 ComputeModelMatrix() const;
-
-    void RenderNode(int nodeIndex, const glm::mat4& parentTransform);
-    void RenderNodeShadowDepth(int nodeIndex, const glm::mat4& parentTransform);
 };
