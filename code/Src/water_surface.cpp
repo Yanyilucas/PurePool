@@ -46,11 +46,6 @@ void WaterSurface::Render(const Camera& camera, float aspect)
         lightingSystem_->BindLightingToShader(*shader, glm::vec3(cameraPos));
     }
 
-    // 绑定阴影资源到水面着色器
-    if (shadowSystem_) {
-        shadowSystem_->BindShadowToShader(*shader);
-    }
-
     // SceneObject 提供 ComputeModelMatrix()
     glm::mat4 instanceM = ComputeModelMatrix(); // 目前是单位，可以以后给水面加平移/旋转
     glm::mat4 modelMatrix = instanceM * model->GetModelNodes()[rootNodeIndex].localTransform;
@@ -88,12 +83,10 @@ void WaterSurface::Render(const Camera& camera, float aspect)
     shader->setInt("dudvMap", 3);
 
     // --- Render mesh ---
-    // SceneObject 带有 mesh 渲染逻辑，直接复用：
     const ModelNode& node = model->GetModelNodes()[rootNodeIndex];
-
     if (node.meshIndex >= 0) {
         const auto& mesh = model->GetMeshes()[node.meshIndex];
-        mesh->Draw();   // 不要材质
+        mesh->Draw();
     }
 }
 

@@ -37,52 +37,10 @@ uniform mat4 projection;
 uniform vec4 cameraPos;
 uniform vec2 nearFarPlanes;
 
-// 阴影相关
-uniform int hasShadow;
-uniform sampler2D shadowMap;
-uniform float shadowBias;
-uniform float shadowIntensity;
-
 float LinearizeDepth(float depth, vec2 nearFar)
 {
     float z = depth * 2.0 - 1.0;  // Back to NDC
     return (2.0 * nearFar.x * nearFar.y) / (nearFar.y + nearFar.x - z * (nearFar.y - nearFar.x));
-}
-
-// 阴影计算函数（用于折射光场的阴影调制）
-float CalculateWaterShadow(vec4 lightSpacePos, vec3 normal, vec3 lightDir)
-{
-    if (hasShadow == 0)
-    {
-        return 1.0;  // 无阴影，完全照亮
-    }
-
-    // 透视除法
-    vec3 projCoords = lightSpacePos.xyz / lightSpacePos.w;
-
-    // 转换到[0,1]范围
-    projCoords = projCoords * 0.5 + 0.5;
-
-    // 如果超出阴影贴图范围，视为无阴影
-    if (projCoords.z > 1.0 || projCoords.x < 0.0 || projCoords.x > 1.0 || projCoords.y < 0.0 ||
-        projCoords.y > 1.0)
-    {
-        return 1.0;
-    }
-
-    // 获取阴影贴图中的深度
-    float closestDepth = texture(shadowMap, projCoords.xy).r;
-
-    // 当前片段的深度
-    float currentDepth = projCoords.z;
-
-    // 计算偏移以减少阴影失真
-    float bias = max(shadowBias * (1.0 - dot(normal, lightDir)), shadowBias * 0.1);
-
-    // 阴影检测，水面阴影效果更柔和
-    float shadow = currentDepth - bias > closestDepth ? shadowIntensity * 0.6 : 0.0;
-
-    return 1.0 - shadow;
 }
 
 void main()
@@ -131,14 +89,6 @@ void main()
     vec3 reflectionColor =
         texture(reflectionTex, vec2(uvRealDistorted.x, 1.0 - uvRealDistorted.y)).rgb;
     vec3 refractionColor = texture(refractionTex, uvRealDistorted).rgb;
-
-    // 计算阴影衰减（主要影响折射光场）
-    // 假设主光源方向为向下（简化处理）
-    vec3 assumedLightDir = vec3(0.0, -1.0, 0.0);  // 可以从光照系统获取实际光源方向
-    float shadowFactor = CalculateWaterShadow(vLightSpacePos, N, assumedLightDir);
-
-    // 对折射颜色应用阴影调制（水下光场受阴影影响）
-    refractionColor *= mix(0.7, 1.0, shadowFactor);  // 阴影区域呈现更暗的冷色调
 
     //* 水深计算与颜色混合
     // ------------------------------
