@@ -12,52 +12,8 @@ ShadowSystem::~ShadowSystem() {
     Cleanup();
 }
 
-ShadowSystem::ShadowSystem(ShadowSystem&& other) noexcept
-    : shadowFBO_(other.shadowFBO_)
-    , shadowMap_(other.shadowMap_)
-    , shadowMapSize_(other.shadowMapSize_)
-    , lightSpaceMatrix_(other.lightSpaceMatrix_)
-    , lightDirection_(other.lightDirection_)
-    , hasValidLight_(other.hasValidLight_)
-    , shadowBias_(other.shadowBias_)
-    , shadowIntensity_(other.shadowIntensity_)
-    , orthoSize_(other.orthoSize_)
-    , nearPlane_(other.nearPlane_)
-    , farPlane_(other.farPlane_) {
-
-    // 清空源对象
-    other.shadowFBO_ = 0;
-    other.shadowMap_ = 0;
-    other.hasValidLight_ = false;
-}
-
-ShadowSystem& ShadowSystem::operator=(ShadowSystem&& other) noexcept {
-    if (this != &other) {
-        Cleanup();
-
-        shadowFBO_ = other.shadowFBO_;
-        shadowMap_ = other.shadowMap_;
-        shadowMapSize_ = other.shadowMapSize_;
-        lightSpaceMatrix_ = other.lightSpaceMatrix_;
-        lightDirection_ = other.lightDirection_;
-        hasValidLight_ = other.hasValidLight_;
-        shadowBias_ = other.shadowBias_;
-        shadowIntensity_ = other.shadowIntensity_;
-        orthoSize_ = other.orthoSize_;
-        nearPlane_ = other.nearPlane_;
-        farPlane_ = other.farPlane_;
-
-        // 清空源对象
-        other.shadowFBO_ = 0;
-        other.shadowMap_ = 0;
-        other.hasValidLight_ = false;
-    }
-    return *this;
-}
-
 void ShadowSystem::Init() {
     CreateShadowMap();
-    std::cout << "ShadowSystem initialized with " << shadowMapSize_ << "x" << shadowMapSize_ << " shadow map" << std::endl;
 }
 
 void ShadowSystem::Update(const LightingSystem* lightingSystem, const glm::vec3& sceneCenter, float sceneRadius) {
@@ -143,7 +99,6 @@ void ShadowSystem::BindShadowToShader(Shader& shader) const {
 
 void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter) {
     // 针对室内泳池场景的优化光空间计算
-
     // 假设场景主要在 Y=[-2, 5], XZ=[-10, 10] 范围内
     // 这个可以根据实际模型调整
     float sceneExtent = 12.0f;  // 场景半径

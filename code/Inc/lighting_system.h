@@ -58,6 +58,10 @@ class LightingSystem {
 public:
     LightingSystem();
     ~LightingSystem();
+    // 禁止拷贝，允许移动
+    LightingSystem(const LightingSystem&) = delete;
+    LightingSystem& operator=(const LightingSystem&) = delete;
+
 
     // 初始化光照系统
     void Init();
@@ -67,8 +71,6 @@ public:
 
     // 添加光源
     void AddLight(const Light& light);
-    void RemoveLight(int index);
-    void ClearLights();
 
     // 从glTF模型加载光源
     void LoadLightsFromModel(const class Model* model);

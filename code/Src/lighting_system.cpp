@@ -113,16 +113,6 @@ void LightingSystem::AddLight(const Light& light) {
     lights_.push_back(light);
 }
 
-void LightingSystem::RemoveLight(int index) {
-    if (index >= 0 && index < lights_.size()) {
-        lights_.erase(lights_.begin() + index);
-    }
-}
-
-void LightingSystem::ClearLights() {
-    lights_.clear();
-}
-
 void LightingSystem::LoadLightsFromModel(const Model* model) {
     if (!model || !model->HasLights()) {
         std::cout << "No lights found in glTF model" << std::endl;

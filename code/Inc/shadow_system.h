@@ -15,8 +15,6 @@ public:
     // 禁止拷贝，允许移动
     ShadowSystem(const ShadowSystem&) = delete;
     ShadowSystem& operator=(const ShadowSystem&) = delete;
-    ShadowSystem(ShadowSystem&& other) noexcept;
-    ShadowSystem& operator=(ShadowSystem&& other) noexcept;
 
     void Init();
     void Update(const LightingSystem* lightingSystem, const glm::vec3& sceneCenter, float sceneRadius);
