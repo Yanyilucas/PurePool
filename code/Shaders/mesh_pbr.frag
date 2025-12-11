@@ -64,10 +64,6 @@ uniform vec2 normal_offset;
 uniform vec2 normal_scale;
 uniform float normal_rotation;
 
-// 兼容旧接口的uniform（向后兼容）
-uniform vec3 lightDir;
-uniform vec3 lightColor;
-
 // IBL纹理
 uniform samplerCube irradianceMap;
 uniform samplerCube prefilterMap;
@@ -316,11 +312,6 @@ void main()
         // 对第一个方向光计算阴影
         shadowFactor = CalculateShadow(vLightSpacePos, worldNormal, lights[0].direction);
     }
-    else if (numLights == 0)
-    {
-        // 向后兼容模式下的阴影计算
-        shadowFactor = CalculateShadow(vLightSpacePos, worldNormal, lightDir);
-    }
 
     // 计算所有光源的贡献
     vec3 Lo = vec3(0.0);
@@ -341,21 +332,6 @@ void main()
 
             Lo += lightContrib;
         }
-    }
-    else
-    {
-        // 向后兼容：使用旧的硬编码光照
-        Light fallbackLight;
-        fallbackLight.type = 0;  // directional
-        fallbackLight.direction = lightDir;
-        fallbackLight.color = lightColor;
-        fallbackLight.intensity = 1.0;
-
-        vec3 lightContrib = CalculateLightContribution(
-            fallbackLight, worldNormal, V, vWorldPos, baseColor, metallic, roughness, F0);
-
-        // 应用阴影到主光源
-        Lo += lightContrib * shadowFactor;
     }
 
     // 环境光照 (IBL + 基础环境光)

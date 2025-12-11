@@ -42,11 +42,6 @@ void SceneObject::Render(const Camera& camera, float aspect)
     if (lightingSystem_) {
         lightingSystem_->BindLightingToShader(*shader, glm::vec3(cameraPos));
     }
-    else {
-        // 回退到硬编码光照
-        shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.0f, -1.0f, -0.5f)));
-        shader->setVec3("lightColor", glm::vec3(1.0f, 0.0f, 0.0f));
-    }
 
     // 绑定阴影信息
     if (shadowSystem_) {
@@ -75,11 +70,6 @@ void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::
     // 使用光照系统设置光照参数
     if (lightingSystem_) {
         lightingSystem_->BindLightingToShader(*shader, camera.GetPosition());
-    }
-    else {
-        // 回退到硬编码光照
-        shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
-        shader->setVec3("lightColor", glm::vec3(1.0f));
     }
 
     // 绑定阴影信息（反射pass不需要阴影，折射pass需要）
