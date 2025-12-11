@@ -138,7 +138,7 @@ int Model::ProcessNode(const tinygltf::Model& gltf, int nodeIndex, const glm::ma
         // Mesh x Primitive -> meshIndex
         for (const auto& prim : gltfMesh.primitives) {
             int materialIndex = prim.material;
-            std::shared_ptr<Mesh> meshPtr = ProcessMesh(gltf, prim, materialIndex);
+            std::shared_ptr<Mesh> meshPtr = ProcessMesh(gltf, prim, materialIndex, modelNode.globalTransform);
             if (meshPtr) {
                 int newMeshIndex = static_cast<int>(meshes.size());
                 meshes.push_back(meshPtr);
@@ -161,7 +161,7 @@ int Model::ProcessNode(const tinygltf::Model& gltf, int nodeIndex, const glm::ma
 }
 
 
-std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tinygltf::Primitive& prim, int materialIndex)
+std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tinygltf::Primitive& prim, int materialIndex, const glm::mat4& worldTransform)
 {
     // ------------------------------
     // 1. Validate index accessor
@@ -297,6 +297,31 @@ std::shared_ptr<Mesh> Model::ProcessMesh(const tinygltf::Model& gltf, const tiny
     for (size_t i = 0; i < vertexCount; i++) {
         vertices[i].Bitangent = vertices[i].Handedness * glm::cross(vertices[i].Normal, vertices[i].Tangent);
 
+    }
+
+    // ------------------------------
+    // Accumulate local AABB and transform to world space for scene bounds
+    // ------------------------------
+    glm::vec3 localMin(FLT_MAX);
+    glm::vec3 localMax(-FLT_MAX);
+    for (const auto& v : vertices) {
+        localMin = glm::min(localMin, v.Position);
+        localMax = glm::max(localMax, v.Position);
+    }
+    glm::vec3 corners[8] = {
+        {localMin.x, localMin.y, localMin.z},
+        {localMin.x, localMin.y, localMax.z},
+        {localMin.x, localMax.y, localMin.z},
+        {localMin.x, localMax.y, localMax.z},
+        {localMax.x, localMin.y, localMin.z},
+        {localMax.x, localMin.y, localMax.z},
+        {localMax.x, localMax.y, localMin.z},
+        {localMax.x, localMax.y, localMax.z}
+    };
+    for (int i = 0; i < 8; i++) {
+        glm::vec3 world = glm::vec3(worldTransform * glm::vec4(corners[i], 1.0f));
+        sceneMin_ = glm::min(sceneMin_, world);
+        sceneMax_ = glm::max(sceneMax_, world);
     }
 
     // ------------------------------

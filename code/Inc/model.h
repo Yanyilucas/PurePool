@@ -1,3 +1,4 @@
+#include <cfloat>
 #pragma once
 #include <string>
 #include <vector>
@@ -40,6 +41,9 @@ public:
     std::vector<std::shared_ptr<Mesh>> GetMeshesByPrefix(const std::string& prefix) const;
     std::vector<glm::mat4> GetTransformsByPrefix(const std::string& prefix) const;
 
+    glm::vec3 GetSceneCenter() const { return (sceneMin_ + sceneMax_) * 0.5f; }
+    float GetSceneRadius() const { return glm::length(sceneMax_ - sceneMin_) * 0.5f; }
+
 private:
     std::string filePath;
 
@@ -69,7 +73,8 @@ private:
     std::shared_ptr<Mesh> ProcessMesh(
         const tinygltf::Model& gltf,
         const tinygltf::Primitive& prim,
-        int materialIndex
+        int materialIndex,
+        const glm::mat4& worldTransform
     );
 
     void LoadTextures(const tinygltf::Model& gltf);
@@ -77,4 +82,7 @@ private:
     void LoadCameras(const tinygltf::Model& gltf);
     void LoadLights(const tinygltf::Model& gltf);
     void ProcessLightNode(const tinygltf::Model& gltf, int nodeIndex, const glm::mat4& transform);
+
+    glm::vec3 sceneMin_ = glm::vec3(FLT_MAX);
+    glm::vec3 sceneMax_ = glm::vec3(-FLT_MAX);
 };
