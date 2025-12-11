@@ -99,8 +99,8 @@ void ShadowSystem::BindShadowToShader(Shader& shader) const {
 }
 
 void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir,
-                                          const glm::vec3& sceneCenter,
-                                          float sceneRadius) {
+    const glm::vec3& sceneCenter,
+    float sceneRadius) {
     // 归一化方向并缓存
     glm::vec3 dir = glm::normalize(lightDir);
     lightDirection_ = dir;
@@ -128,7 +128,7 @@ void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir,
     glm::mat4 lightProjection = glm::ortho(
         -orthoSize_, orthoSize_,
         -orthoSize_, orthoSize_,
-        nearPlane_,  farPlane_
+        nearPlane_, farPlane_
     );
 
     lightSpaceMatrix_ = lightProjection * lightView;
@@ -152,8 +152,9 @@ void ShadowSystem::CreateShadowMap() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-    // float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f }; // （超出阴影贴图范围的区域视为无阴影）
-    // glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
+    // 设置边界颜色为1.0（最大深度），这样超出阴影贴图范围的区域不会产生阴影
+    float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
 
     // 把生成的深度纹理作为帧缓冲的深度缓冲
     glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO_);

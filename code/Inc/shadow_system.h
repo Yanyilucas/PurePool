@@ -51,16 +51,16 @@ private:
     bool hasValidLight_ = false;
 
     // 阴影参数
-    float shadowBias_ = 0.001f;         // 阴影偏移，防止阴影失真
-    float shadowIntensity_ = 0.6f;      // 阴影强度（0=无阴影，1=完全黑）
+    float shadowBias_ = 0.002f;         // 阴影偏移，防止阴影失真
+    float shadowIntensity_ = 0.8f;      // 阴影强度（0=无阴影，1=完全黑）
     float orthoSize_ = 15.0f;           // 正交投影范围
     float nearPlane_ = 0.1f;            // 近裁剪面
     float farPlane_ = 30.0f;            // 远裁剪面
 
     // 计算光空间矩阵：基于光方向 + 场景中心和半径自适应构建正交体
     void UpdateLightSpaceMatrix(const glm::vec3& lightDir,
-                                const glm::vec3& sceneCenter,
-                                float sceneRadius);
+        const glm::vec3& sceneCenter,
+        float sceneRadius);
 
     // 资源管理
     void CreateShadowMap();

@@ -34,19 +34,23 @@ uniform vec3 cameraPos;
 uniform vec4 baseColorFactor;
 uniform float metallicFactor;
 uniform float roughnessFactor;
+uniform float occlusionStrength;
 
 uniform sampler2D baseColorTex;
 uniform sampler2D metalRoughTex;
 uniform sampler2D normalTex;
+uniform sampler2D occlusionTex;
 
 uniform int hasBaseColorTex;
 uniform int hasMetalRoughTex;
 uniform int hasNormalTex;
+uniform int hasOcclusionTex;
 
 // 纹理坐标集合索引
 uniform int baseColor_texCoordSet;
 uniform int metalRough_texCoordSet;
 uniform int normal_texCoordSet;
+uniform int occlusion_texCoordSet;
 
 // KHR_texture_transform 变换
 uniform int baseColor_hasTransform;
@@ -63,6 +67,11 @@ uniform int normal_hasTransform;
 uniform vec2 normal_offset;
 uniform vec2 normal_scale;
 uniform float normal_rotation;
+
+uniform int occlusion_hasTransform;
+uniform vec2 occlusion_offset;
+uniform vec2 occlusion_scale;
+uniform float occlusion_rotation;
 
 // IBL纹理
 uniform samplerCube irradianceMap;
@@ -216,7 +225,7 @@ vec3 CalculateLightContribution(Light light,
     return (kD * albedo / 3.1415926 + specular) * radiance * NdotL;
 }
 
-// 阴影计算函数
+// 阴影计算函数（带PCF软阴影）
 float CalculateShadow(vec4 lightSpacePos, vec3 normal, vec3 lightDir)
 {
     if (hasShadow == 0)
@@ -230,24 +239,45 @@ float CalculateShadow(vec4 lightSpacePos, vec3 normal, vec3 lightDir)
     // 转换到[0,1]范围
     projCoords = projCoords * 0.5 + 0.5;
 
-    // 如果超出阴影贴图范围，视为无阴影
-    if (projCoords.z > 1.0 || projCoords.x < 0.0 || projCoords.x > 1.0 || projCoords.y < 0.0 ||
-        projCoords.y > 1.0)
+    // 严格的边界检查 - 如果超出阴影贴图范围，视为无阴影
+    if (projCoords.z > 1.0 || projCoords.z < 0.0 || projCoords.x < 0.0 || projCoords.x > 1.0 ||
+        projCoords.y < 0.0 || projCoords.y > 1.0)
     {
         return 1.0;
     }
 
-    // 获取阴影贴图中的深度
-    float closestDepth = texture(shadowMap, projCoords.xy).r;
-
     // 当前片段的深度
     float currentDepth = projCoords.z;
 
-    // 计算偏移以减少阴影失真
-    float bias = max(shadowBias * (1.0 - dot(normal, lightDir)), shadowBias * 0.1);
+    // 自适应偏移计算
+    float cosTheta = dot(normal, normalize(-lightDir));
+    float bias = max(shadowBias * (1.0 - cosTheta), shadowBias * 0.1);
 
-    // 简单的阴影检测
-    float shadow = currentDepth - bias > closestDepth ? shadowIntensity : 0.0;
+    // 防止偏移过大导致光线泄漏
+    bias = min(bias, 0.01);
+
+    // PCF (Percentage Closer Filtering) 软阴影
+    float shadow = 0.0;
+    vec2 texelSize = 1.0 / textureSize(shadowMap, 0);
+    int pcfRadius = 1;  // 采样半径
+
+    for (int x = -pcfRadius; x <= pcfRadius; ++x)
+    {
+        for (int y = -pcfRadius; y <= pcfRadius; ++y)
+        {
+            vec2 sampleCoord = projCoords.xy + vec2(x, y) * texelSize;
+
+            // 确保采样坐标在有效范围内
+            if (sampleCoord.x >= 0.0 && sampleCoord.x <= 1.0 && sampleCoord.y >= 0.0 &&
+                sampleCoord.y <= 1.0)
+            {
+                float pcfDepth = texture(shadowMap, sampleCoord).r;
+                shadow += (currentDepth - bias) > pcfDepth ? shadowIntensity : 0.0;
+            }
+        }
+    }
+
+    shadow /= float((2 * pcfRadius + 1) * (2 * pcfRadius + 1));
 
     return 1.0 - shadow;
 }
@@ -313,6 +343,20 @@ void main()
         roughness *= mr.g;
     }
 
+    // 遮挡贴图采样
+    float occlusion = 1.0;
+    if (hasOcclusionTex == 1)
+    {
+        vec2 uvOcclusion = ApplyTexTransform(GetTexCoord(occlusion_texCoordSet),
+                                             occlusion_hasTransform,
+                                             occlusion_offset,
+                                             occlusion_scale,
+                                             occlusion_rotation);
+        float occlusionValue = texture(occlusionTex, uvOcclusion).r;
+        // 应用遮挡强度因子，线性插值以控制遮挡效果强度
+        occlusion = mix(1.0, occlusionValue, occlusionStrength);
+    }
+
     // F0 for dielectrics and metals
     vec3 F0 = mix(vec3(0.04), baseColor, metallic);
 
@@ -346,7 +390,7 @@ void main()
     }
 
     // 环境光照 (IBL + 基础环境光)
-    vec3 ambient = ambientLight * baseColor;
+    vec3 ambient = ambientLight * baseColor * occlusion;
 
     if (hasIBL == 1)
     {
@@ -359,7 +403,7 @@ void main()
 
         // 漫反射辐照度
         vec3 irradiance = texture(irradianceMap, worldNormal).rgb;
-        vec3 diffuse = irradiance * baseColor * diffuseIBLIntensity;
+        vec3 diffuse = irradiance * baseColor * diffuseIBLIntensity * occlusion;
 
         // 镜面反射预滤波
         vec3 R = reflect(-V, worldNormal);

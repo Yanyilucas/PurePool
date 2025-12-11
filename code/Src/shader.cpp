@@ -105,6 +105,7 @@ void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
     setVec4("baseColorFactor", mat.baseColorFactor);
     setFloat("metallicFactor", mat.metallicFactor);
     setFloat("roughnessFactor", mat.roughnessFactor);
+    setFloat("occlusionStrength", mat.occlusionStrength);
 
     //
     // ======== baseColorTexture （含 transform）========
@@ -172,6 +173,29 @@ void Shader::SetMaterial(const PBRMaterial& mat, const Model& model)
         setInt("hasNormalTex", 0);
         setInt("normal_hasTransform", 0);
         setInt("normal_texCoordSet", 0);
+    }
+
+    //
+    // ======== occlusion map =========
+    //
+    if (mat.occlusionTexture.hasTexture()) {
+        int tid = mat.occlusionTexture.textureIndex;
+        model.GetTextures()[tid].Bind(3);
+
+        setInt("occlusionTex", 3);
+        setInt("hasOcclusionTex", 1);
+        setInt("occlusion_texCoordSet", mat.occlusionTexture.texCoord); // 设置纹理坐标集索引
+
+        // occlusion map 支持 texture transform
+        setInt("occlusion_hasTransform", mat.occlusionTexture.hasTransform ? 1 : 0);
+        setVec2("occlusion_offset", mat.occlusionTexture.offset);
+        setVec2("occlusion_scale", mat.occlusionTexture.scale);
+        setFloat("occlusion_rotation", mat.occlusionTexture.rotation);
+    }
+    else {
+        setInt("hasOcclusionTex", 0);
+        setInt("occlusion_hasTransform", 0);
+        setInt("occlusion_texCoordSet", 0);
     }
 }
 

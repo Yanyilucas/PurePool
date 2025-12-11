@@ -27,6 +27,7 @@ struct PBRMaterial {
 
     PBRTextureInfo normalTexture;
     PBRTextureInfo occlusionTexture;
+    float occlusionStrength = 1.0f;  // 遮挡强度因子 (0.0 = 无遮挡, 1.0 = 完全遮挡)
     PBRTextureInfo emissiveTexture;
 
     glm::vec3 emissiveFactor = glm::vec3(0.0f);

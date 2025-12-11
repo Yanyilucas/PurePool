@@ -41,7 +41,6 @@ struct EnvironmentLighting {
     float ambientIntensity = 1.0f;
 
     // IBL强度控制参数
-    //FIXME: 当前关闭IBL以测试阴影效果
     float iblIntensity = 1.0f;        // IBL整体强度倍数
     float diffuseIntensity = 1.0f;    // 漫反射IBL强度
     float specularIntensity = 1.0f;   // 镜面反射IBL强度
@@ -110,7 +109,7 @@ private:
     std::vector<Light> lights_;
     EnvironmentLighting environmentLighting_;
     float lightIntensityMultiplier_ = 0.3f;  // 光照强度控制系数
-    float gltf_intensityScale = 0.001f;  // 强度控制系数，大幅降低glTF光源强度
+    float gltf_intensityScale = 0.002f;  // 强度控制系数，大幅降低glTF光源强度
 
     // HDR环境贴图处理
     GLuint LoadHDRTexture(const std::string& path);
