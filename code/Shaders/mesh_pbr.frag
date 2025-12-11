@@ -182,7 +182,7 @@ float CalculateSpotlightAttenuation(Light light, vec3 worldPos)
     return intensity;
 }
 
-// 计算单个光源的贡献
+// 计算单个光源的贡献（考虑阴影遮挡）
 vec3 CalculateLightContribution(Light light,
                                 vec3 N,
                                 vec3 V,
@@ -190,7 +190,8 @@ vec3 CalculateLightContribution(Light light,
                                 vec3 albedo,
                                 float metallic,
                                 float roughness,
-                                vec3 F0)
+                                vec3 F0,
+                                float shadowFactor)
 {
     vec3 L;
     if (light.type == 0)  // directional light
@@ -222,7 +223,8 @@ vec3 CalculateLightContribution(Light light,
     float denominator = 4.0 * max(dot(N, V), 0.0) * NdotL + 0.0001;
     vec3 specular = numerator / denominator;
 
-    return (kD * albedo / 3.1415926 + specular) * radiance * NdotL;
+    // 将阴影因子应用到整个光照贡献（漫反射 + 镜面反射）
+    return (kD * albedo / 3.1415926 + specular) * radiance * NdotL * shadowFactor;
 }
 
 // 阴影计算函数（带PCF软阴影）
@@ -376,14 +378,25 @@ void main()
         // 使用新的光照系统
         for (int i = 0; i < min(numLights, MAX_LIGHTS); ++i)
         {
-            vec3 lightContrib = CalculateLightContribution(
-                lights[i], worldNormal, V, vWorldPos, baseColor, metallic, roughness, F0);
+            // 为每个光源确定阴影因子
+            float currentShadowFactor = 1.0;
 
-            // 仅对主方向光应用阴影
+            // 仅对主方向光应用阴影映射
             if (i == 0 && lights[i].type == 0)
             {
-                lightContrib *= shadowFactor;
+                currentShadowFactor = shadowFactor;
             }
+            // 其他光源目前不受阴影影响（可以后续扩展多光源阴影）
+
+            vec3 lightContrib = CalculateLightContribution(lights[i],
+                                                           worldNormal,
+                                                           V,
+                                                           vWorldPos,
+                                                           baseColor,
+                                                           metallic,
+                                                           roughness,
+                                                           F0,
+                                                           currentShadowFactor);
 
             Lo += lightContrib;
         }

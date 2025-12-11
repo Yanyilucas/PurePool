@@ -55,6 +55,12 @@ void WaterSurface::Render(const Camera& camera, float aspect)
     shader->setFloat("dudvOffset", dudvOffset_);
     shader->setFloat("waveStrength", waveStrength_);
     shader->setFloat("normalRippleStrength", normalRippleStrength_);
+
+    // 水面效果参数
+    shader->setVec2("waveDirection1", waveDirection1_);
+    shader->setVec2("waveDirection2", waveDirection2_);
+    shader->setFloat("waveScale1", waveScale1_);
+    shader->setFloat("waveScale2", waveScale2_);
     shader->setFloat("fresnelPower", fresnelPower_);
     shader->setFloat("eta", eta_);
     shader->setFloat("deepBoost", deepBoost_);

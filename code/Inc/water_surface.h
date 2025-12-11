@@ -32,7 +32,7 @@ private:
     // 系统指针
     const class ShadowSystem* shadowSystem_ = nullptr;
 
-    // 波纹扰动资源
+    // 水面纹理资源
     Texture2D dudvMap_;
 
     // 来自 renderer 的纹理（不是自己生成）
@@ -50,8 +50,14 @@ private:
     float time_ = 0.0f;
     float dudvOffset_ = 0.0f;
     float waveSpeed_ = 0.05f;
-    float waveStrength_ = 0.03f;
-    float normalRippleStrength_ = 0.004f;  // liminal pool微涟漪强度
+    float waveStrength_ = 0.02f;          // 减少波浪强度
+    float normalRippleStrength_ = 0.002f;  // 进一步减少涟漪强度
+
+    // 水面效果参数（liminal pool风格）
+    glm::vec2 waveDirection1_ = glm::vec2(1.0f, 0.1f);  // 波浪方向 1（更平缓）
+    glm::vec2 waveDirection2_ = glm::vec2(-0.3f, 1.0f); // 波浪方向 2（更平缓）
+    float waveScale1_ = 1.5f;              // 波浪缩放 1（减小）
+    float waveScale2_ = 2.0f;              // 波浪缩放 2（减小）
 
     // 水体光学参数（可选扩展）
     const float eta_ = 1.333f; // 水的折射率
