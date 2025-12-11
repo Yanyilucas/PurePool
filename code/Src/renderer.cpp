@@ -8,7 +8,6 @@ Renderer::Renderer(int width, int height)
     model = std::make_shared<Model>("../resources/blender/pools.glb");
     model->GetModelCamInfos();
     camera = std::make_unique<Camera>(model->GetModelCamInfos());
-
     // 初始化光照系统
     lightingSystem = std::make_unique<LightingSystem>();
 
@@ -82,11 +81,7 @@ void Renderer::Init() {
 void Renderer::Update(float dt) {
     // 更新光照系统
     lightingSystem->Update(dt);
-
-    // 更新阴影系统（计算场景边界）
-    glm::vec3 sceneCenter(0.0f, 0.0f, 0.0f); // 可以根据场景实际情况调整
-    float sceneRadius = 1.0f; // 可以根据场景实际大小调整
-    shadowSystem->Update(lightingSystem.get(), sceneCenter, sceneRadius);
+    shadowSystem->Update(lightingSystem.get(), model->GetSceneCenter(), model->GetSceneRadius());
 
     if (waterSurface) {
         waterSurface->Update(dt);

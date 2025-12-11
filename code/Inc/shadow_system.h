@@ -57,8 +57,10 @@ private:
     float nearPlane_ = 0.1f;            // 近裁剪面
     float farPlane_ = 30.0f;            // 远裁剪面
 
-    // 计算光空间矩阵
-    void UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter);
+    // 计算光空间矩阵：基于光方向 + 场景中心和半径自适应构建正交体
+    void UpdateLightSpaceMatrix(const glm::vec3& lightDir,
+                                const glm::vec3& sceneCenter,
+                                float sceneRadius);
 
     // 资源管理
     void CreateShadowMap();

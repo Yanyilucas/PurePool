@@ -3,6 +3,7 @@
 #include "shader.h"
 #include <iostream>
 #include <algorithm>
+#include <cmath>
 
 ShadowSystem::ShadowSystem(int shadowMapSize)
     : shadowMapSize_(shadowMapSize) {
@@ -29,7 +30,7 @@ void ShadowSystem::Update(const LightingSystem* lightingSystem, const glm::vec3&
         if (light.type == LightType::DIRECTIONAL) {
             lightDirection_ = glm::normalize(light.direction);
             hasValidLight_ = true;
-            UpdateLightSpaceMatrix(lightDirection_, sceneCenter);
+            UpdateLightSpaceMatrix(lightDirection_, sceneCenter, sceneRadius);
             break;
         }
     }
@@ -97,38 +98,40 @@ void ShadowSystem::BindShadowToShader(Shader& shader) const {
     glActiveTexture(GL_TEXTURE0);
 }
 
-void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter) {
-    // 针对室内泳池场景的优化光空间计算
-    // 假设场景主要在 Y=[-2, 5], XZ=[-10, 10] 范围内
-    // 这个可以根据实际模型调整
-    float sceneExtent = 12.0f;  // 场景半径
-    float sceneHeight = 7.0f;   // 场景高度范围
+void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir,
+                                          const glm::vec3& sceneCenter,
+                                          float sceneRadius) {
+    // 归一化方向并缓存
+    glm::vec3 dir = glm::normalize(lightDir);
+    lightDirection_ = dir;
 
-    // 光源位置：放在场景上方足够远的地方，确保覆盖整个场景
-    glm::vec3 lightPos = sceneCenter - lightDir * sceneHeight * 2.0f;
+    // 防止半径为零导致的奇异情况
+    float radius = std::max(sceneRadius, 1.0f);
 
-    // 光源看向场景中心，up向量根据光源方向调整
-    glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
-    // 如果光源方向接近垂直向下，调整up向量避免奇异
-    if (abs(glm::dot(lightDir, up)) > 0.95f) {
+    // 将“光源相机”放在场景中心沿光线反方向若干个半径处
+    glm::vec3 lightPos = sceneCenter - dir * radius * 2.0f;
+
+    // 选择一个与光方向不共线的 up 向量
+    glm::vec3 up(0.0f, 1.0f, 0.0f);
+    if (std::abs(glm::dot(dir, up)) > 0.95f) {
         up = glm::vec3(1.0f, 0.0f, 0.0f);
     }
 
     glm::mat4 lightView = glm::lookAt(lightPos, sceneCenter, up);
 
-    // 正交投影：根据场景实际大小调整
-    float orthoSize = sceneExtent * 1.2f;  // 稍微放大确保覆盖完整
+    // 基于场景半径自适应计算正交体大小和 near/far，并写回成员，便于调试或后续 UI 调整
+    orthoSize_ = radius * 1.5f;          // 略大于场景半径
+    nearPlane_ = 0.1f;
+    // far 至少要覆盖从光源到场景背面，预留倍数避免裁剪
+    farPlane_ = std::max(radius * 4.0f, nearPlane_ + 1.0f);
+
     glm::mat4 lightProjection = glm::ortho(
-        -orthoSize, orthoSize,
-        -orthoSize, orthoSize,
-        0.1f, sceneHeight * 4.0f  // 近远平面
+        -orthoSize_, orthoSize_,
+        -orthoSize_, orthoSize_,
+        nearPlane_,  farPlane_
     );
 
     lightSpaceMatrix_ = lightProjection * lightView;
-
-    // std::cout << "[ShadowSystem] Updated light space matrix - lightDir: ("
-    //     << lightDir.x << ", " << lightDir.y << ", " << lightDir.z
-    //     << "), orthoSize: " << orthoSize << std::endl;
 }
 
 void ShadowSystem::CreateShadowMap() {
