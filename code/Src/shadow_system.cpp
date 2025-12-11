@@ -73,9 +73,7 @@ void ShadowSystem::Update(const LightingSystem* lightingSystem, const glm::vec3&
         if (light.type == LightType::DIRECTIONAL) {
             lightDirection_ = glm::normalize(light.direction);
             hasValidLight_ = true;
-
-            // 更新光空间矩阵
-            UpdateLightSpaceMatrix(lightDirection_, sceneCenter, sceneRadius);
+            UpdateLightSpaceMatrix(lightDirection_, sceneCenter);
             break;
         }
     }
@@ -143,19 +141,39 @@ void ShadowSystem::BindShadowToShader(Shader& shader) const {
     glActiveTexture(GL_TEXTURE0);
 }
 
-void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter, float sceneRadius) {
-    // 光源空间的变换
+void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter) {
+    // 针对室内泳池场景的优化光空间计算
 
-    // 从光源为只看向场景中心的位置
-    glm::vec3 lightPos = sceneCenter - lightDir * (sceneRadius * 2.0f);
-    glm::mat4 lightView = glm::lookAt(lightPos, sceneCenter, glm::vec3(0.0f, 1.0f, 0.0f));
+    // 假设场景主要在 Y=[-2, 5], XZ=[-10, 10] 范围内
+    // 这个可以根据实际模型调整
+    float sceneExtent = 12.0f;  // 场景半径
+    float sceneHeight = 7.0f;   // 场景高度范围
 
-    // 正交投影矩阵（适用于方向光）
-    float orthoHalf = orthoSize_ * 0.5f;
-    glm::mat4 lightProjection = glm::ortho(-orthoHalf, orthoHalf, -orthoHalf, orthoHalf, nearPlane_, farPlane_);
+    // 光源位置：放在场景上方足够远的地方，确保覆盖整个场景
+    glm::vec3 lightPos = sceneCenter - lightDir * sceneHeight * 2.0f;
 
-    // 计算光空间变换矩阵
+    // 光源看向场景中心，up向量根据光源方向调整
+    glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
+    // 如果光源方向接近垂直向下，调整up向量避免奇异
+    if (abs(glm::dot(lightDir, up)) > 0.95f) {
+        up = glm::vec3(1.0f, 0.0f, 0.0f);
+    }
+
+    glm::mat4 lightView = glm::lookAt(lightPos, sceneCenter, up);
+
+    // 正交投影：根据场景实际大小调整
+    float orthoSize = sceneExtent * 1.2f;  // 稍微放大确保覆盖完整
+    glm::mat4 lightProjection = glm::ortho(
+        -orthoSize, orthoSize,
+        -orthoSize, orthoSize,
+        0.1f, sceneHeight * 4.0f  // 近远平面
+    );
+
     lightSpaceMatrix_ = lightProjection * lightView;
+
+    // std::cout << "[ShadowSystem] Updated light space matrix - lightDir: ("
+    //     << lightDir.x << ", " << lightDir.y << ", " << lightDir.z
+    //     << "), orthoSize: " << orthoSize << std::endl;
 }
 
 void ShadowSystem::CreateShadowMap() {
@@ -176,8 +194,8 @@ void ShadowSystem::CreateShadowMap() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-    float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f }; // （超出阴影贴图范围的区域视为无阴影）
-    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
+    // float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f }; // （超出阴影贴图范围的区域视为无阴影）
+    // glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
 
     // 把生成的深度纹理作为帧缓冲的深度缓冲
     glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO_);

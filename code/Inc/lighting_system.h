@@ -42,7 +42,7 @@ struct EnvironmentLighting {
 
     // IBL强度控制参数
     //FIXME: 当前关闭IBL以测试阴影效果
-    float iblIntensity = 0.0f;        // IBL整体强度倍数
+    float iblIntensity = 1.0f;        // IBL整体强度倍数
     float diffuseIntensity = 1.0f;    // 漫反射IBL强度
     float specularIntensity = 1.0f;   // 镜面反射IBL强度
 

@@ -60,7 +60,7 @@ private:
     float farPlane_ = 30.0f;            // 远裁剪面
 
     // 计算光空间矩阵
-    void UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter, float sceneRadius);
+    void UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter);
 
     // 资源管理
     void CreateShadowMap();

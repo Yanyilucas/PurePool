@@ -134,8 +134,6 @@ void LightingSystem::LoadLightsFromModel(const Model* model) {
         AddLight(light);
         // std::cout << "Added light with scaled intensity: " << light.intensity << std::endl;
     }
-    // 添加默认主光源（太阳光）
-    // std::cout << "Loaded " << modelLights.size() << " lights from glTF model with intensity scale " << gltf_intensityScale << std::endl;
 }
 glm::vec3 LightingSystem::GetMainLightDirection() const {
     // 返回第一个平行光的方向，如果没有则返回默认值
