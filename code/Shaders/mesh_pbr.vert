@@ -13,12 +13,16 @@ uniform vec4 cameraPos;
 
 uniform vec4 clipPlane;
 
+// 阴影相关
+uniform mat4 lightSpaceMatrix;
+
 out vec3 vNormal;
 out vec3 vWorldPos;
 out vec2 vUV;
 out vec2 vUV2;
 out vec3 vTangent;
 out vec3 vBitangent;
+out vec4 vLightSpacePos;
 
 void main()
 {
@@ -28,10 +32,13 @@ void main()
     vNormal = mat3(transpose(inverse(model))) * aNormal;
     vUV = aUV;
     vUV2 = aUV2;
-    
+
     // 传递切线和副切线到片段着色器
     vTangent = mat3(transpose(inverse(model))) * aTangent;
     vBitangent = mat3(transpose(inverse(model))) * aBitangent;
+
+    // 计算光空间位置用于阴影计算
+    vLightSpacePos = lightSpaceMatrix * worldPos;
 
     gl_ClipDistance[0] = dot(worldPos, clipPlane);
     gl_Position = projection * view * worldPos;

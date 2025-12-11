@@ -5,6 +5,7 @@ in vec2 vUV;
 in vec2 vUV2;
 in vec3 vTangent;
 in vec3 vBitangent;
+in vec4 vLightSpacePos;
 
 out vec4 FragColor;
 
@@ -77,6 +78,12 @@ uniform int hasIBL;
 uniform float iblIntensity;
 uniform float diffuseIBLIntensity;
 uniform float specularIBLIntensity;
+
+// 阴影相关
+uniform int hasShadow;
+uniform sampler2D shadowMap;
+uniform float shadowBias;
+uniform float shadowIntensity;
 
 // 纹理变换函数
 vec2 ApplyTexTransform(vec2 uv, int hasTransform, vec2 offset, vec2 scale, float rotation)
@@ -213,6 +220,42 @@ vec3 CalculateLightContribution(Light light,
     return (kD * albedo / 3.1415926 + specular) * radiance * NdotL;
 }
 
+// 阴影计算函数
+float CalculateShadow(vec4 lightSpacePos, vec3 normal, vec3 lightDir)
+{
+    if (hasShadow == 0)
+    {
+        return 1.0;  // 无阴影，完全照亮
+    }
+
+    // 透视除法
+    vec3 projCoords = lightSpacePos.xyz / lightSpacePos.w;
+
+    // 转换到[0,1]范围
+    projCoords = projCoords * 0.5 + 0.5;
+
+    // 如果超出阴影贴图范围，视为无阴影
+    if (projCoords.z > 1.0 || projCoords.x < 0.0 || projCoords.x > 1.0 || projCoords.y < 0.0 ||
+        projCoords.y > 1.0)
+    {
+        return 1.0;
+    }
+
+    // 获取阴影贴图中的深度
+    float closestDepth = texture(shadowMap, projCoords.xy).r;
+
+    // 当前片段的深度
+    float currentDepth = projCoords.z;
+
+    // 计算偏移以减少阴影失真
+    float bias = max(shadowBias * (1.0 - dot(normal, lightDir)), shadowBias * 0.1);
+
+    // 简单的阴影检测
+    float shadow = currentDepth - bias > closestDepth ? shadowIntensity : 0.0;
+
+    return 1.0 - shadow;
+}
+
 void main()
 {
     // 构建TBN矩阵
@@ -266,6 +309,19 @@ void main()
     // F0 for dielectrics and metals
     vec3 F0 = mix(vec3(0.04), baseColor, metallic);
 
+    // 计算阴影衰减（仅对主方向光）
+    float shadowFactor = 1.0;
+    if (numLights > 0 && lights[0].type == 0)
+    {
+        // 对第一个方向光计算阴影
+        shadowFactor = CalculateShadow(vLightSpacePos, worldNormal, lights[0].direction);
+    }
+    else if (numLights == 0)
+    {
+        // 向后兼容模式下的阴影计算
+        shadowFactor = CalculateShadow(vLightSpacePos, worldNormal, lightDir);
+    }
+
     // 计算所有光源的贡献
     vec3 Lo = vec3(0.0);
 
@@ -274,8 +330,16 @@ void main()
         // 使用新的光照系统
         for (int i = 0; i < min(numLights, MAX_LIGHTS); ++i)
         {
-            Lo += CalculateLightContribution(
+            vec3 lightContrib = CalculateLightContribution(
                 lights[i], worldNormal, V, vWorldPos, baseColor, metallic, roughness, F0);
+
+            // 仅对主方向光应用阴影
+            if (i == 0 && lights[i].type == 0)
+            {
+                lightContrib *= shadowFactor;
+            }
+
+            Lo += lightContrib;
         }
     }
     else
@@ -287,8 +351,11 @@ void main()
         fallbackLight.color = lightColor;
         fallbackLight.intensity = 1.0;
 
-        Lo += CalculateLightContribution(
+        vec3 lightContrib = CalculateLightContribution(
             fallbackLight, worldNormal, V, vWorldPos, baseColor, metallic, roughness, F0);
+
+        // 应用阴影到主光源
+        Lo += lightContrib * shadowFactor;
     }
 
     // 环境光照 (IBL + 基础环境光)

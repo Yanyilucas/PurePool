@@ -1,5 +1,6 @@
 #include "water_surface.h"
 #include "lighting_system.h"
+#include "shadow_system.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
 
@@ -43,6 +44,11 @@ void WaterSurface::Render(const Camera& camera, float aspect)
     // 使用光照系统设置光照参数
     if (lightingSystem_) {
         lightingSystem_->BindLightingToShader(*shader, glm::vec3(cameraPos));
+    }
+
+    // 绑定阴影资源到水面着色器
+    if (shadowSystem_) {
+        shadowSystem_->BindShadowToShader(*shader);
     }
 
     // SceneObject 提供 ComputeModelMatrix()

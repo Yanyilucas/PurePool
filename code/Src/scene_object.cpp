@@ -1,5 +1,6 @@
 #include "scene_object.h"
 #include "lighting_system.h"
+#include "shadow_system.h"
 
 SceneObject::SceneObject(const Model* model, int rootNodeIndex)
     : model(model), rootNodeIndex(rootNodeIndex)
@@ -13,6 +14,12 @@ void SceneObject::Init() {
     shader = std::make_unique<Shader>(
         "../code/Shaders/mesh_pbr.vert",
         "../code/Shaders/mesh_pbr.frag"
+    );
+
+    // 初始化阴影深度着色器
+    shadowShader = std::make_unique<Shader>(
+        "../code/Shaders/shadow_depth.vert",
+        "../code/Shaders/shadow_depth.frag"
     );
 }
 
@@ -40,6 +47,16 @@ void SceneObject::Render(const Camera& camera, float aspect)
         shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.0f, -1.0f, -0.5f)));
         shader->setVec3("lightColor", glm::vec3(1.0f, 0.0f, 0.0f));
     }
+
+    // 绑定阴影信息
+    if (shadowSystem_) {
+        shadowSystem_->BindShadowToShader(*shader);
+    }
+
+    // 绑定阴影资源
+    if (shadowSystem_) {
+        shadowSystem_->BindShadowToShader(*shader);
+    }
     glm::mat4 instanceM = ComputeModelMatrix();
 
     RenderNode(rootNodeIndex, instanceM);
@@ -63,6 +80,16 @@ void SceneObject::RenderWithClip(const Camera& camera, float aspect, const glm::
         // 回退到硬编码光照
         shader->setVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
         shader->setVec3("lightColor", glm::vec3(1.0f));
+    }
+
+    // 绑定阴影信息（反射pass不需要阴影，折射pass需要）
+    if (shadowSystem_) {
+        shadowSystem_->BindShadowToShader(*shader);
+    }
+
+    // 绑定阴影资源
+    if (shadowSystem_) {
+        shadowSystem_->BindShadowToShader(*shader);
     }
     glm::mat4 instanceM = ComputeModelMatrix();
 
@@ -105,6 +132,25 @@ glm::mat4 SceneObject::GetModelMatrix() const {
     return ComputeModelMatrix();
 }
 
+void SceneObject::RenderShadowDepth() {
+    if (!shadowShader || !shadowSystem_) {
+        // std::cout << "[SceneObject] RenderShadowDepth skipped: shadowShader=" << (shadowShader ? "valid" : "null") 
+        //           << ", shadowSystem=" << (shadowSystem_ ? "valid" : "null") << std::endl;
+        return;
+    }
+
+    shadowShader->use();
+
+    // 绑定光空间矩阵
+    shadowShader->setMat4("lightSpaceMatrix", shadowSystem_->GetLightSpaceMatrix());
+
+    // 计算模型矩阵
+    glm::mat4 instanceM = ComputeModelMatrix();
+
+    // 渲染节点的深度
+    RenderNodeShadowDepth(rootNodeIndex, instanceM);
+}
+
 glm::mat4 SceneObject::ComputeModelMatrix() const {
     glm::mat4 model(1.0f);
 
@@ -121,4 +167,21 @@ glm::mat4 SceneObject::ComputeModelMatrix() const {
     model = glm::scale(model, scale);
 
     return model;
+}
+
+void SceneObject::RenderNodeShadowDepth(int nodeIndex, const glm::mat4& parentTransform) {
+    const ModelNode& node = model->GetModelNodes()[nodeIndex];
+    glm::mat4 globalXform = parentTransform * node.localTransform;
+
+    //渲染该节点的 Mesh（如果有的话）- 只渲染几何体到深度缓冲
+    if (node.meshIndex >= 0) {
+        const auto& mesh = model->GetMeshes()[node.meshIndex];
+        shadowShader->setMat4("model", globalXform);
+        mesh->Draw();
+    }
+
+    // 不需要递归渲染子节点
+    // for (int childIndex : node.children) {
+    //     RenderNodeShadowDepth(childIndex, globalXform);
+    // }
 }

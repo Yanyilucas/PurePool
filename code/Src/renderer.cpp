@@ -12,6 +12,9 @@ Renderer::Renderer(int width, int height)
     // 初始化光照系统
     lightingSystem = std::make_unique<LightingSystem>();
 
+    // 初始化阴影系统
+    shadowSystem = std::make_unique<ShadowSystem>(2048);
+
     /*more render modules can be added here*/
     skybox = std::make_shared<Skybox>();
 
@@ -39,6 +42,9 @@ void Renderer::Init() {
     // 从模型加载光源
     lightingSystem->LoadLightsFromModel(model.get());
 
+    // 初始化阴影系统
+    shadowSystem->Init();
+
     reflectionFBO_.Init(FB_WIDTH, FB_HEIGHT);
     refractionFBO_.Init(FB_WIDTH, FB_HEIGHT);
     // Skybox
@@ -53,15 +59,17 @@ void Renderer::Init() {
     // Static SceneObjects
     for (auto& module : renderModules) {
         module->Init();
-        // 如果是SceneObject，设置光照系统
+        // 如果是SceneObject，设置光照系统和阴影系统
         if (SceneObject* sceneObj = dynamic_cast<SceneObject*>(module.get())) {
             sceneObj->SetLightingSystem(lightingSystem.get());
+            sceneObj->SetShadowSystem(shadowSystem.get());
         }
     }
     // Water Surface
     if (waterSurface) {
         waterSurface->Init();
         waterSurface->SetLightingSystem(lightingSystem.get());
+        waterSurface->SetShadowSystem(shadowSystem.get());
         waterSurface->SetReflectionTexture(reflectionFBO_.GetColorTexture());
         waterSurface->SetRefractionTexture(refractionFBO_.GetColorTexture());
         waterSurface->SetRefractionDepthTexture(refractionFBO_.GetDepthTexture());
@@ -74,6 +82,11 @@ void Renderer::Init() {
 void Renderer::Update(float dt) {
     // 更新光照系统
     lightingSystem->Update(dt);
+
+    // 更新阴影系统（计算场景边界）
+    glm::vec3 sceneCenter(0.0f, 0.0f, 0.0f); // 可以根据场景实际情况调整
+    float sceneRadius = 1.0f; // 可以根据场景实际大小调整
+    shadowSystem->Update(lightingSystem.get(), sceneCenter, sceneRadius);
 
     if (waterSurface) {
         waterSurface->Update(dt);
@@ -97,6 +110,20 @@ void Renderer::Update(float dt) {
 
 void Renderer::Render() {
     float aspect = static_cast<float>(FB_WIDTH) / static_cast<float>(FB_HEIGHT);
+
+    // --------- Shadow Pass ---------
+    // 只有当有有效方向光时才渲染阴影
+    if (shadowSystem->HasValidDirectionalLight()) {
+        shadowSystem->BeginShadowPass();
+
+        // 渲染所有投射阴影的物体（除水面外的SceneObject）
+        for (auto& obj : renderModules) {
+            obj->RenderShadowDepth();
+        }
+
+        shadowSystem->EndShadowPass();
+    }
+
     // --------- Reflection Pass ---------
     glEnable(GL_CLIP_DISTANCE0);
     reflectionFBO_.Bind();
@@ -109,7 +136,7 @@ void Renderer::Render() {
     // Skybox
     skybox->Render(reflectedCam, aspect);
 
-    // All SceneObjects (except water)
+    // All SceneObjects (except water) - 反射pass不需要阴影
     for (auto& obj : renderModules) {
         obj->RenderWithClip(reflectedCam, aspect, clipUp);
     }
@@ -122,6 +149,7 @@ void Renderer::Render() {
 
     skybox->Render(*camera, aspect);
 
+    // 折射pass需要阴影信息（水下物体的阴影）
     for (auto& obj : renderModules) {
         obj->RenderWithClip(*camera, aspect, clipDown);
     }
@@ -136,6 +164,7 @@ void Renderer::Render() {
 
     skybox->Render(*camera, aspect);
 
+    // 最终pass - 渲染所有物体（包含阴影）
     for (auto& obj : renderModules) {
         obj->Render(*camera, aspect);
     }

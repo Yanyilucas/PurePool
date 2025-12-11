@@ -16,6 +16,9 @@ uniform mat4 projection;
 // Ax + By + Cz + D = 0
 uniform vec4 clipPlane;
 
+// 阴影相关
+uniform mat4 lightSpaceMatrix;
+
 // 输出到frag着色器的插值
 out vec3 WorldPos;
 out vec3 Normal;
@@ -25,6 +28,7 @@ out vec2 TexCoords;
 out vec3 vTangent;
 out vec3 vBitangent;
 out vec3 vNormal;
+out vec4 vLightSpacePos;
 
 void main()
 {
@@ -46,6 +50,9 @@ void main()
     vNormal = normalize(normalMatrix * aNormal);
     vTangent = normalize(normalMatrix * aTangent);
     vBitangent = normalize(normalMatrix * aBitangent);
+
+    // 计算光空间位置用于阴影计算
+    vLightSpacePos = lightSpaceMatrix * world;
 
     // 最终顶点位置
     // ⚠️ 分别计算真实相机与反射相机的 clip space 位置

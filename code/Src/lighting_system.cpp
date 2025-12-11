@@ -46,13 +46,13 @@ void LightingSystem::Init() {
     environmentLighting_.ambientIntensity = 0.5f;  // 降低环境光强度
 
     // 添加默认主光源（太阳光）
-    Light mainLight;
-    mainLight.type = LightType::DIRECTIONAL;
-    mainLight.direction = glm::normalize(glm::vec3(-0.2f, -1.0f, -0.3f));
-    mainLight.color = glm::vec3(1.0f, 0.9f, 0.8f);
-    mainLight.intensity = 0.8f;  // 降低默认强度
+    // Light mainLight;
+    // mainLight.type = LightType::DIRECTIONAL;
+    // mainLight.direction = glm::normalize(glm::vec3(-0.2f, -1.0f, -0.3f));
+    // mainLight.color = glm::vec3(1.0f, 0.9f, 0.8f);
+    // mainLight.intensity = 0.8f;  // 降低默认强度
 
-    lights_.push_back(mainLight);
+    // lights_.push_back(mainLight);
 }
 
 void LightingSystem::LoadHDREnvironment(const std::string& hdrPath) {
@@ -134,7 +134,7 @@ void LightingSystem::LoadLightsFromModel(const Model* model) {
         AddLight(light);
         // std::cout << "Added light with scaled intensity: " << light.intensity << std::endl;
     }
-
+    // 添加默认主光源（太阳光）
     // std::cout << "Loaded " << modelLights.size() << " lights from glTF model with intensity scale " << gltf_intensityScale << std::endl;
 }
 glm::vec3 LightingSystem::GetMainLightDirection() const {

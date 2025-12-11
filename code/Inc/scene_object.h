@@ -8,6 +8,10 @@
 #include "model.h"
 #include "shader.h"
 
+// 前向声明
+class ShadowSystem;
+class LightingSystem;
+
 
 //* SceneObject 是场景中的一系列 Mesh 实例的集合体,这些 Mesh实例共享了同一个 Shader 资源(纹理、材质等)
 //* SceneObject 构成了一个独立的可渲染实体，拥有自己的变换属性（位置、旋转、缩放）
@@ -38,8 +42,14 @@ public:
     //其它的渲染方法接口
     void RenderWithClip(const Camera& camera, float aspect, const glm::vec4& clipPlane);
 
+    // 阴影深度渲染（从光源视角渲染几何体到深度缓冲）
+    void RenderShadowDepth();
+
     // 设置光照系统
     void SetLightingSystem(const class LightingSystem* lightingSystem) { lightingSystem_ = lightingSystem; }
+
+    // 设置阴影系统
+    void SetShadowSystem(const class ShadowSystem* shadowSystem) { shadowSystem_ = shadowSystem; }
 
     // ===== 变换接口 =====
     void SetPosition(const glm::vec3& p);
@@ -56,7 +66,9 @@ protected:
     const Model* model;  ///< 所属模型资源
     int rootNodeIndex;   ///< 场景图中的根节点索引
     std::unique_ptr<Shader> shader;  ///< 渲染该物体的着色器
+    std::unique_ptr<Shader> shadowShader;  ///< 阴影深度渲染着色器
     const class LightingSystem* lightingSystem_ = nullptr;  ///< 光照系统指针
+    const class ShadowSystem* shadowSystem_ = nullptr;  ///< 阴影系统指针
 
     // ===== 变换状态 =====
     glm::vec3 position{ 0.0f, 0.0f, 0.0f };
@@ -67,4 +79,5 @@ protected:
     glm::mat4 ComputeModelMatrix() const;
 
     void RenderNode(int nodeIndex, const glm::mat4& parentTransform);
+    void RenderNodeShadowDepth(int nodeIndex, const glm::mat4& parentTransform);
 };

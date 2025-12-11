@@ -19,12 +19,18 @@ public:
     // 设置光照系统
     void SetLightingSystem(const class LightingSystem* lightingSystem) { lightingSystem_ = lightingSystem; }
 
+    // 设置阴影系统
+    void SetShadowSystem(const class ShadowSystem* shadowSystem) { shadowSystem_ = shadowSystem; }
+
     const float GetWaterHeight() const { return waterHeight_; }
     const glm::vec4& GetReflectionClipPlane() const { return reflectionClipPlane_; }
     const glm::vec4& GetRefractionClipPlane() const { return refractionClipPlane_; }
 private:
     // shader
     std::unique_ptr<Shader> shader;
+
+    // 系统指针
+    const class ShadowSystem* shadowSystem_ = nullptr;
 
     // 波纹扰动资源
     Texture2D dudvMap_;

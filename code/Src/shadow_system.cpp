@@ -87,6 +87,7 @@ void ShadowSystem::Update(const LightingSystem* lightingSystem, const glm::vec3&
 
 void ShadowSystem::BeginShadowPass() {
     if (!hasValidLight_ || shadowFBO_ == 0) {
+        std::cout << "[ShadowSystem] Shadow pass skipped: hasValidLight_=" << hasValidLight_ << ", shadowFBO_=" << shadowFBO_ << std::endl;
         return;
     }
 
@@ -120,12 +121,12 @@ void ShadowSystem::EndShadowPass() {
 }
 
 void ShadowSystem::BindShadowToShader(Shader& shader) const {
+    shader.use();
+
     if (!hasValidLight_) {
         shader.setInt("hasShadow", 0);
         return;
     }
-
-    shader.use();
 
     // 绑定阴影相关uniform
     shader.setInt("hasShadow", 1);

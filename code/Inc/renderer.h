@@ -7,7 +7,7 @@
 #include"skybox.h"
 #include "water_surface.h"
 #include "lighting_system.h"
-
+#include "shadow_system.h"
 
 class Renderer {
 public:
@@ -28,6 +28,7 @@ private:
     std::unique_ptr<Camera> camera;
     std::shared_ptr<Model> model;
     std::unique_ptr<LightingSystem> lightingSystem;
+    std::unique_ptr<ShadowSystem> shadowSystem;
 
     std::vector<std::shared_ptr<SceneObject>> renderModules;
     std::shared_ptr<Skybox> skybox;
