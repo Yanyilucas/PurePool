@@ -274,6 +274,17 @@ void main()
     }
 
     vec3 worldNormal = normalize(TBN * normalFromMap);
+
+    // // 直接修复：如果法线与主光源夹角过大，调整法线方向
+    // if (numLights > 0 && lights[0].type == 0)
+    // {
+    //     vec3 L = normalize(-lights[0].direction);
+    //     if (dot(worldNormal, L) < 0.0)
+    //     {
+    //         // 如果dot product是负值，翻转法线
+    //         worldNormal = -worldNormal;
+    //     }
+    // }
     vec3 V = normalize(cameraPos - vWorldPos);
 
     // 材质参数
@@ -367,7 +378,7 @@ void main()
         ambient = ambientLight * baseColor;
     }
 
-    vec3 color = ambient + Lo;
+    vec3 color = Lo;
 
     // HDR色调映射和gamma校正
     color = color / (color + vec3(1.0));
