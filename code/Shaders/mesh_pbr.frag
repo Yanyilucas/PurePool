@@ -346,7 +346,7 @@ void main()
     }
 
     // 环境光照 (IBL + 基础环境光)
-    vec3 ambient = vec3(0.0);
+    vec3 ambient = ambientLight * baseColor;
 
     if (hasIBL == 1)
     {
@@ -370,19 +370,14 @@ void main()
         vec2 brdf = texture(brdfLUT, vec2(max(dot(worldNormal, V), 0.0), roughness)).rg;
         vec3 specular = prefilteredColor * (F * brdf.x + brdf.y) * specularIBLIntensity;
 
-        ambient = (kD * diffuse + specular) * iblIntensity;
-    }
-    else
-    {
-        // 回退到基础环境光
-        ambient = ambientLight * baseColor;
+        ambient += (kD * diffuse + specular) * iblIntensity;
     }
 
-    vec3 color = Lo;
+    vec3 color = Lo + ambient;
 
-    // HDR色调映射和gamma校正
-    color = color / (color + vec3(1.0));
-    color = pow(color, vec3(1.0 / 2.2));
+    // // HDR色调映射和gamma校正
+    // color = color / (color + vec3(1.0));
+    // color = pow(color, vec3(1.0 / 2.2));
 
     FragColor = vec4(color, 1.0);
 }
