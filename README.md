@@ -4,11 +4,11 @@
 
 > **一个现代OpenGL水面渲染toy project，展示实时反射/折射和PBR材质系统** 🌊
 
-![image-20251209155953476](./README.assets/image-20251209155953476.png)
+![image-20251212060818079](./README.assets/screenshot.png)
 
 动态效果展示:
 
-![purepool](./README.assets/purepool.gif)
+![pure](./README.assets/pure.gif)
 
 ## ✨ 核心亮点
 
@@ -69,9 +69,6 @@ PurePool/
 
 ## 🚧  未来计划
 
-- [ ] 阴影系统: 加入 Shadow Mapping Pass
-- [ ] 完整水面反射: WaterSurface 支持天空与场景反射
-- [ ] 后处理: 可拓展的 PostProcess 框架
 - [ ] 高级水体效果
 - [ ] 实验性光追模块
 
