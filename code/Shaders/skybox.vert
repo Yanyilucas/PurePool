@@ -3,7 +3,6 @@ layout(location = 0) in vec3 aPos;
 
 uniform mat4 view;
 uniform mat4 projection;
-uniform vec4 clipPlane;
 
 out vec3 TexCoords;
 
@@ -18,7 +17,6 @@ void main()
     // 裁剪处理：将天空盒方向转换到世界空间进行裁剪
     vec3 worldDirection = inverse(mat3(view)) * aPos;
     vec3 worldPos = worldDirection * 1000.0;  // 模拟无穷远
-    gl_ClipDistance[0] = dot(vec4(worldPos, 1.0), clipPlane);
 
     gl_Position = pos.xyww;
 }

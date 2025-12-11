@@ -608,8 +608,7 @@ void Model::ProcessLightNode(const tinygltf::Model& gltf, int nodeIndex, const g
                     }
 
                     lights_.push_back(light);
-                    // std::cout << "Found light: type=" << static_cast<int>(light.type)
-                    //     << " intensity=" << light.intensity << std::endl;
+                    std::cout << "Found light: type=" << static_cast<int>(light.type) << " intensity=" << light.intensity << std::endl;
                 }
             }
         }

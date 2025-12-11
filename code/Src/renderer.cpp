@@ -78,9 +78,7 @@ void Renderer::Update(float dt) {
     if (waterSurface) {
         waterSurface->Update(dt);
     }
-}
 
-void Renderer::Render() {
     GLFWwindow* win = glfwGetCurrentContext();
     int fbW, fbH;
     glfwGetFramebufferSize(win, &fbW, &fbH);
@@ -95,6 +93,9 @@ void Renderer::Render() {
             waterSurface->SetRefractionDepthTexture(refractionFBO_.GetDepthTexture());
         }
     }
+}
+
+void Renderer::Render() {
     float aspect = static_cast<float>(FB_WIDTH) / static_cast<float>(FB_HEIGHT);
     // --------- Reflection Pass ---------
     glEnable(GL_CLIP_DISTANCE0);

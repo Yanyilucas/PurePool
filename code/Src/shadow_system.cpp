@@ -143,10 +143,10 @@ void ShadowSystem::BindShadowToShader(Shader& shader) const {
 }
 
 void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::vec3& sceneCenter, float sceneRadius) {
-    // 计算光源位置（从场景中心沿光线方向的反方向偏移）
-    glm::vec3 lightPos = sceneCenter - lightDir * (sceneRadius * 2.0f);
+    // 光源空间的变换
 
-    // 光空间视图矩阵
+    // 从光源为只看向场景中心的位置
+    glm::vec3 lightPos = sceneCenter - lightDir * (sceneRadius * 2.0f);
     glm::mat4 lightView = glm::lookAt(lightPos, sceneCenter, glm::vec3(0.0f, 1.0f, 0.0f));
 
     // 正交投影矩阵（适用于方向光）
@@ -158,31 +158,29 @@ void ShadowSystem::UpdateLightSpaceMatrix(const glm::vec3& lightDir, const glm::
 }
 
 void ShadowSystem::CreateShadowMap() {
+    // 我们需要生成一张深度贴图(Depth Map). 深度贴图是从光的透视图里渲染的深度纹理,用它计算阴影.
+    // 因为我们需要将场景的渲染结果存储到一个纹理中,我们将再次需要帧缓冲
+
     // 清理旧资源
     Cleanup();
 
-    // 创建深度纹理
+    // 为渲染的深度贴图创建一个帧缓冲对象
+    glGenFramebuffers(1, &shadowFBO_);
+
+    // 创建一个2D纹理,提供给帧缓冲的深度缓冲使用
     glGenTextures(1, &shadowMap_);
     glBindTexture(GL_TEXTURE_2D, shadowMap_);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, shadowMapSize_, shadowMapSize_, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
-
-    // 设置纹理参数
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    // 设置纹理边界处理（超出阴影贴图范围的区域视为无阴影）
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-    float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f }; // 边界为白色（无阴影）
+    float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f }; // （超出阴影贴图范围的区域视为无阴影）
     glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
 
-    // 创建帧缓冲对象
-    glGenFramebuffers(1, &shadowFBO_);
+    // 把生成的深度纹理作为帧缓冲的深度缓冲
     glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO_);
-
-    // 绑定深度纹理到帧缓冲
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, shadowMap_, 0);
-
     // 不需要颜色缓冲
     glDrawBuffer(GL_NONE);
     glReadBuffer(GL_NONE);
