@@ -9,7 +9,7 @@ layout(location = 5) in vec2 aUV2;
 uniform mat4 model;
 uniform mat4 view;
 uniform mat4 projection;
-uniform vec4 cameraPos;
+uniform vec3 cameraPos;
 
 uniform vec4 clipPlane;
 

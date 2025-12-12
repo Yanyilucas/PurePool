@@ -39,7 +39,7 @@ void WaterSurface::Render(const Camera& camera, float aspect)
     // --- Set common matrices ---
     shader->setMat4("view", view);
     shader->setMat4("projection", projection);
-    shader->setVec4("cameraPos", cameraPos);
+    shader->setVec3("cameraPos", glm::vec3(cameraPos));
 
     // 使用光照系统设置光照参数
     if (lightingSystem_) {

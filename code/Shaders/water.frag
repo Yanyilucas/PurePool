@@ -37,7 +37,7 @@ uniform vec3 inScatteringColor;  //水体自身散射颜色
 // Camera matrices and position
 uniform mat4 view;
 uniform mat4 projection;
-uniform vec4 cameraPos;
+uniform vec3 cameraPos;
 uniform vec2 nearFarPlanes;
 
 float LinearizeDepth(float depth, vec2 nearFar)
@@ -78,7 +78,7 @@ void main()
 {
     //* 改进的水面法线和扰动计算
     // ------------------------------
-    vec3 V = normalize(cameraPos.xyz - WorldPos);
+    vec3 V = normalize(cameraPos - WorldPos);
     vec3 I = -V;
 
     // 真实相机 NDC
